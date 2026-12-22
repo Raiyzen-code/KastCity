@@ -1,0 +1,23 @@
+# Derleme çıktıları ve geçici dosyalar
+build/
+release_stage/
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.log
+*.asi
+*.bak
+
+# Kullanıcı profili ve yerel ayarlar
+settings.ini
+state.ini
+.last_install.txt
+KastCity/WebView2Profile/
+KastCity/settings.ini
+KastCity/state.ini
+KastCity/backup/
+
+# Paketlenmiş sürüm arşivleri
+KastCity-*-Release.zip

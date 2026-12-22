@@ -1,0 +1,55 @@
+================================================================
+  KASTCITY v1.0.0 - HIZLI KURULUM VE KISAYOL REHBERI
+  GTA VI (1.0.2.1) / VODKA 0.9.0+ / ViceHook
+================================================================
+
+1. GEREKSINIMLER
+----------------
+- GTA VI (1.0.2.1) + VODKA 0.9.0+ (veya uyumlu ViceHook ortami)
+- Microsoft Edge WebView2 Runtime (2D Telefon ve CarPlay icin;
+  Windows 11'de hazir gelir, Windows 10'da gerekirse Microsoft'un
+  resmi sayfasindan indirilebilir.)
+
+2. KURULUM
+----------
+Yontem A (Otomatik - Onerilen):
+  1. Bu klasordeki "install.bat" dosyasini calistirin.
+  2. Bulunan oyun / VODKA mods klasorunu secin ve onaylayin.
+
+Yontem B (Manuel):
+  1. "KastCity.asi" dosyasini ve "KastCity" klasorunu oyununuzun
+     veya VODKA'nin "mods\" klasorune kopyalayin.
+  2. "mods\" klasorunde guncel "ViceHook.dll" bulundugundan emin olun.
+
+3. TEMEL KISAYOLLAR
+-------------------
+- Menu Ac / Kapat       : F4 (VODKA) / F7 (VIctory) / Kol: RB + Sol
+- 2D Telefon / CarPlay  : HOME
+- Ghost Observer        : F2 (VODKA)
+- Temiz Kayit Modu      : F3 (VODKA)
+- Serbest Ucus (Noclip) : F11
+- Spooner Modu          : F1 (VODKA)
+- Hizli Aksiyon Carki   : K (Basili Tut)
+- Hizli Arama           : /
+- Favori Ekle / Cikar   : = (Menu acikken)
+
+(Tum kisayollar oyun icinden Ayarlar > Kisayollar menusunden degistirilebilir.)
+
+4. PERFORMANS MENUSU HAKKINDA
+-----------------------------
+- Ilk acilista Performans menusundeki TUM ayarlar guvenle KAPALI /
+  Oyun Varsayilani olarak baslar; arka planda otomatik islem yapmaz.
+- Dilerseniz Ana Menu > Performans bolumunden EcoQoS/I/O, Canli DXGI
+  VRAM Koruma (Akilli veya 6 GB), Trafik/Yaya Yogunlugu, Sag Ust
+  FPS/VRAM Sayaci veya Uzak Sahipsiz Temizlik ozelliklerini elle
+  acabilirsiniz.
+
+5. LISANS VE ATIFLAR
+--------------------
+KastCity, acik kaynakli Kerosene (MIT, ACDevkit & contributors)
+tabani ve ViceHook SDK altyapisi uzerine gelistirilmis Turkce bir
+cataldir. Tum ucuncu parti lisans metinleri icin paketteki
+"THIRD_PARTY_NOTICES.md" dosyasina bakabilirsiniz.
+
+Kaynak kod ve guncel surumler:
+https://github.com/Raiyzen-code/KastCity
