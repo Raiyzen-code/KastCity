@@ -22,17 +22,17 @@
 
 | Kısayol | İşlev |
 | :--- | :--- |
-| **`F4`** / **`RB + Sol`** | KastCity Menüsünü Aç / Kapat *(Ayarlar > Kısayollar'dan değiştirilebilir)* |
+| **`F4`** / **`RB + Sol`** | KastCity Menüsünü Aç / Kapat *(Darner: `F6` — Ayarlar > Kısayollar'dan değiştirilebilir)* |
 | **`HOME`** | 2D Telefon / CarPlay (WebView2) Aç / Kapat |
-| **`F2`** *(VODKA/SHADDER)* | Ghost Observer (Serbest Kamera) |
-| **`F3`** *(VODKA)* | Temiz Kayıt Modu (Clean Mode) |
-| **`F11`** | Serbest Uçuş (Noclip) |
-| **`F1`** *(VODKA)* | Spooner Modu |
+| **`F2`** *(VODKA/SHADDER)* · **`End`** *(Genel/Darner)* · **`F1`** *(Larp/Suspect Classic)* | Ghost Observer (Serbest Kamera) |
+| **`F3`** *(VODKA/Larp/SHADDER)* · **`F8`** *(Genel)* · **`F2`** *(MiniXS/Suspect Classic)* | Temiz Kayıt Modu (Clean Mode) |
+| **`F11`** *(SHADDER: `HOME`)* | Serbest Uçuş (Noclip) |
+| **`F1`** *(VODKA/SHADDER)* · **`F6`** *(Genel)* · **`HOME`** *(Larp/Suspect Classic)* | Spooner Modu |
 | **`K`** *(Basılı Tut)* | 6 Slotlu Hızlı Aksiyon Çarkı |
 | **`/`** | Tüm Menüde ve Katalogda Hızlı Arama |
 | **`=`** *(Menü açıkken)* | Seçili Satırı Favorilere Ekle / Çıkar |
 
-> **Not:** First Person Mode (`F12`) bu sürümde bilerek kaldırılmıştır.
+> **Not:** Tuşlar kullanılan PC portuna göre çakışmasız olacak şekilde otomatik atanır; tamamı **Ayarlar > Kısayollar** bölümünden değiştirilebilir. First Person Mode (`F12`) bu sürümde bilerek kaldırılmıştır.
 
 ## Kurulum (Son Kullanıcı)
 
