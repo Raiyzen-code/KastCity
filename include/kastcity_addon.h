@@ -292,3 +292,5 @@ typedef void(KASTCITY_CALL* KastCityAddonShutdownFn)(void);
 }
 #endif
 #endif
+
+// KastCity v1.1.0

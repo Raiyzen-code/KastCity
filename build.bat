@@ -111,3 +111,5 @@ if not exist "KastCity" mkdir KastCity
 xcopy /e /i /q /y data KastCity
 echo BASARILI: Derleme tamamlandi!
 exit /b 0
+
+REM KastCity v1.1.0
