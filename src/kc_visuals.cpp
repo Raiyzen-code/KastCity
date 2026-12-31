@@ -1620,20 +1620,31 @@ std::wstring findStore(std::string* tried) {
         if (m && GetModuleFileNameW(m, buf, 2047)) dirs.push_back(buf);
     if (GetCurrentDirectoryW(2047, buf)) dirs.push_back(buf);
     for (const wchar_t* envName : {L"APPDATA", L"LOCALAPPDATA"}) {
-        if (GetEnvironmentVariableW(envName, buf, 2047)) {  // Vodka 0.8.1+ launcher settings
-            const std::wstring cfg = std::wstring(buf) + L"\\app.skuza.vodka\\launcher-config.json";
-            if (FILE* f = _wfopen(cfg.c_str(), L"rb")) {
-                std::string json(64 * 1024, '\0');
-                json.resize(fread(&json[0], 1, json.size(), f));
-                fclose(f);
-                for (const char* k : {"gameDir", "gamePath", "gta6Dir", "installDir", "path"}) {
-                    if (const std::wstring g = jsonString(json, k); !g.empty()) dirs.push_back(g);
+        if (GetEnvironmentVariableW(envName, buf, 2047)) {  // Vodka, Vodka Continued, Tequila & Suspect launcher settings
+            const std::wstring base(buf);
+            for (const wchar_t* rel : {
+                L"\\app.skuza.vodka\\launcher-config.json",
+                L"\\app.vodka.continued\\launcher-config.json",
+                L"\\vodka-continued\\launcher-config.json",
+                L"\\app.tequila.launcher\\launcher-config.json",
+                L"\\Suspect\\launcher-config.json",
+                L"\\Suspect\\config.json",
+                L"\\Suspect\\settings.json"
+            }) {
+                const std::wstring cfg = base + rel;
+                if (FILE* f = _wfopen(cfg.c_str(), L"rb")) {
+                    std::string json(64 * 1024, '\0');
+                    json.resize(fread(&json[0], 1, json.size(), f));
+                    fclose(f);
+                    for (const char* k : {"gameDir", "gamePath", "gta6Dir", "gta6Path", "gameFolder", "game_dir", "game_path", "installDir", "path"}) {
+                        if (const std::wstring g = jsonString(json, k); !g.empty()) dirs.push_back(g);
+                    }
                 }
             }
         }
     }
-    if (std::wstring p = tryDirs(dirs, "the game's module, the program or Vodka's settings"); !p.empty()) return p;
-    if (tried) *tried = util::fmt("%d files the game has open, %d mapped, the game's module, the program, the working directory, Vodka's settings", open, mapped);
+    if (std::wstring p = tryDirs(dirs, "the game's module, the program or launcher settings"); !p.empty()) return p;
+    if (tried) *tried = util::fmt("%d files the game has open, %d mapped, the game's module, the program, the working directory, launcher settings", open, mapped);
 #else
     if (tried) *tried = "settings.ini game_folder=";
 #endif

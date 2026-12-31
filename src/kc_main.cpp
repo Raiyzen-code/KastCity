@@ -173,7 +173,7 @@ void buildMenus() {
                   "Telekinesis, Meteor Shower and more. By Gamen0ut (PR #174).")
 
             .link("Mission", mission, "Force a mission fail.");
-        m.action("2D Telefon (WebView2)", "Oyun ici WebView2 telefon tarayicisini acar/kapatir (Kisayol: HOME).", [] {
+        m.action("2D Telefon (WebView2)", "Oyun içi WebView2 telefon tarayıcısını açar/kapatır (Kısayol: HOME).", [] {
             ui::close();
             phone::toggle();
         });
@@ -226,9 +226,9 @@ void uiMain() {
     util::log("v%s ready (game %u, ViceHook %06X, %s): %s opens the menu", KASTCITY_VERSION_STRING, ver, getHookVersion(),
               ui::layerName(), key.c_str());
     if (ver != KASTCITY_GAME_BUILD)
-        util::toast("KASTCITY v%s: test edilmemis oyun surumu %u (" KASTCITY_GAME_BUILD_STR " icin)", KASTCITY_VERSION_STRING, ver);
+        util::toast("KASTCITY v%s: test edilmemiş oyun sürümü %u (" KASTCITY_GAME_BUILD_STR " için)", KASTCITY_VERSION_STRING, ver);
     else
-        util::toast("KASTCITY v%s hazir: %s menuyu acar (kol: %s)", KASTCITY_VERSION_STRING, key.c_str(),
+        util::toast("KASTCITY v%s hazır: %s menüyü açar (kol: %s)", KASTCITY_VERSION_STRING, key.c_str(),
                     ui::padComboName(ui::padCombo(ui::Hotkey::Menu)).c_str());
 
     bool recovered = false;
@@ -262,8 +262,14 @@ void uiMain() {
                 }
                 if (ui::hotkeyPressed(ui::Hotkey::ReloadPlugins)) {
                     util::log("hotkeys: Reload Plugins (pad)");
-                    if (!ui::vhReload())
+                    if (ui::vhReloadable()) {
+                        phone::shutdown(false);
+                        kc::perf::shutdown(false);
+                        addons::shutdown();
+                        ui::vhReload();
+                    } else {
                         util::notify("This ViceHook.dll can't reload on a pad combo: install KastCity 0.11.0's ViceHook.dll (update.bat)");
+                    }
                 }
                 PERF("keybinds::tick", keybinds::tick(now));  // Key Bindings (0.11.0): after the menu, which had this frame's keys first
                 PERF("search::tick", search::tick(now));      // Search All and Favorites' hotkeys (0.13.0)
@@ -344,8 +350,11 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
         weather::shutdown();      // the game's own snow cover look and snow level back (0.13.0)
         wmods::shutdown();        // No Spread / No Recoil (Gamen0ut's #242): the game's values back (no natives)
         vpreview::shutdown();     // the vehicle pictures' thread stops (no natives)
-        kc::perf::shutdown(reserved != nullptr);
-        phone::shutdown(reserved != nullptr);
+        // DllMain always holds the OS Loader Lock (even on FreeLibrary/reload where reserved == nullptr):
+        // never block on WaitForSingleObject, DXGI COM Release, or third-party addon callbacks here.
+        // Clean blocking teardown runs on the script thread before ui::vhReload() and in Unload KastCity.
+        kc::perf::shutdown(true);
+        phone::shutdown(true);
         keyboardHandlerUnregister(phone::onKeyboard);
 
         keyboardHandlerUnregister(ui::onKeyboard);

@@ -1,11 +1,13 @@
 ================================================================
-  KASTCITY v1.0.0 - HIZLI KURULUM VE KISAYOL REHBERI
-  GTA VI (1.0.2.1) / VODKA 0.9.0+ / ViceHook
+  KASTCITY v1.1.0 - HIZLI KURULUM VE KISAYOL REHBERI
+  GTA VI (1.0.2.1) / ViceHook (Tum Uyumlu Portlar)
 ================================================================
 
-1. GEREKSINIMLER
-----------------
-- GTA VI (1.0.2.1) + VODKA 0.9.0+ (veya uyumlu ViceHook ortami)
+1. GEREKSINIMLER VE DESTEKLENEN PORTLAR
+---------------------------------------
+- GTA VI (1.0.2.1) + ViceHook
+- Desteklenen Portlar: VODKA / Vodka Continued, Tequila, Darner,
+  Suspect (Classic & Native), Larp / LMB, MiniXS, SHADDER
 - Microsoft Edge WebView2 Runtime (2D Telefon ve CarPlay icin;
   Windows 11'de hazir gelir, Windows 10'da gerekirse Microsoft'un
   resmi sayfasindan indirilebilir.)
@@ -18,12 +20,21 @@ Yontem A (Otomatik - Onerilen):
 
 Yontem B (Manuel):
   1. "KastCity.asi" dosyasini ve "KastCity" klasorunu oyununuzun
-     veya VODKA'nin "mods\" klasorune kopyalayin.
+     veya launcher'in "mods\" klasorune kopyalayin.
   2. "mods\" klasorunde guncel "ViceHook.dll" bulundugundan emin olun.
+
+Porta Ozel Onemli Notlar:
+  - Vodka Continued (v1.1.4+): Native renderer modlari devre disi
+    birakir; KastCity icin launcher'dan Normal renderer secilmelidir.
+  - Suspect (Classic & Native): Her iki motor icin ortak mod klasoru
+    %LOCALAPPDATA%\Suspect\mods yoludur (veya launcher penceresine
+    surukle-birak yapilabilir).
+  - Tequila: tequila.exe yanindaki mods\ klasorune kurun
+    (native\ klasorune degil).
 
 3. TEMEL KISAYOLLAR
 -------------------
-- Menu Ac / Kapat       : F4 (VODKA) / F7 (VIctory) / Kol: RB + Sol
+- Menu Ac / Kapat       : F4 / Kol: RB + Sol
 - 2D Telefon / CarPlay  : HOME
 - Ghost Observer        : F2 (VODKA)
 - Temiz Kayit Modu      : F3 (VODKA)

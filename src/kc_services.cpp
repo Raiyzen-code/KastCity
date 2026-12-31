@@ -94,13 +94,13 @@ bool callValet() {
     Ped me = game::me();
     if (!game::exists(me)) return false;
     if (PED::IS_PED_IN_ANY_VEHICLE(me, FALSE, FALSE, FALSE)) {
-        util::notify("Vale: Zaten aracinin icindesin");
+        util::notify("Vale: Zaten aracının içindesin");
         return false;
     }
     Vehicle v = PLAYER::GET_PLAYERS_LAST_VEHICLE();
     if (!game::exists(v)) v = PLAYER::VI_GET_PLAYERS_LAST_VEHICLE_B();
     if (!game::exists(v)) {
-        util::notify("Vale: Once bir araca bin (son aracini getirir)");
+        util::notify("Vale: Önce bir araca bin (son aracını getirir)");
         return false;
     }
     const Vector3 spot = ENTITY::GET_OFFSET_FROM_ENTITY_IN_WORLD_COORDS(me, game::vec(3.5f, 8.5f, 0.6f));
@@ -113,7 +113,7 @@ bool callValet() {
     VEHICLE::SET_VEHICLE_DOORS_LOCKED(v, 1);
     VEHICLE::SET_VEHICLE_ENGINE_ON(v, TRUE, TRUE, FALSE);
     VEHICLE::SET_VEHICLE_LIGHTS(v, 2);
-    util::notify("Vale: Aracin yol kenarina getirildi!");
+    util::notify("Vale: Aracın yol kenarına getirildi!");
     return true;
 }
 

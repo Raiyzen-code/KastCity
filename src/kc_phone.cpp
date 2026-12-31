@@ -118,9 +118,9 @@ struct PhoneSyncState {
     bool autoCarPlay = true;
     bool landscape = false;
     bool carplay = false;
-    bool dimCarPlay = true;
-    bool dimMenuOpen = true;
-    int actionMode = 1;
+    bool dimCarPlay = false;
+    bool dimMenuOpen = false;
+    int actionMode = 0;
     int speedKmh = 0;
     int rpmPct = 0;
     int wantedLevel = 0;
@@ -129,6 +129,11 @@ struct PhoneSyncState {
     int scalePct = 100;
     int webZoomPct = 65;
     int mediaVolumePct = 80;
+    int brightnessPct = 100;
+    int opacityPct = 100;
+    int carPlayOpacityPct = 94;
+    bool hoverMouseLock = true;
+    int driveMode = 0;
     int hotkeyVk = VK_HOME;
     std::string lastCarName;
     std::string activeWeather;
@@ -145,7 +150,9 @@ struct PhoneSyncState {
                speedKmh == o.speedKmh && rpmPct == o.rpmPct && wantedLevel == o.wantedLevel &&
                clockHour == o.clockHour && clockMinute == o.clockMinute &&
                scalePct == o.scalePct && webZoomPct == o.webZoomPct &&
-               mediaVolumePct == o.mediaVolumePct && hotkeyVk == o.hotkeyVk &&
+               mediaVolumePct == o.mediaVolumePct && brightnessPct == o.brightnessPct &&
+               opacityPct == o.opacityPct && carPlayOpacityPct == o.carPlayOpacityPct &&
+               hoverMouseLock == o.hoverMouseLock && driveMode == o.driveMode && hotkeyVk == o.hotkeyVk &&
                lastCarName == o.lastCarName && activeWeather == o.activeWeather;
     }
     bool operator!=(const PhoneSyncState& o) const { return !(*this == o); }
@@ -470,7 +477,7 @@ std::string toLowerAscii(std::string s) {
 }
 
 std::wstring g_lastSentStateJson;
-int g_animDir = 0;           // +1 opening, -1 closing, 0 idle
+std::atomic<int> g_animDir{0}; // +1 opening, -1 closing, 0 idle
 ULONGLONG g_animStartMs = 0;
 int g_animBaseX = 0, g_animBaseY = 0, g_animW = 0, g_animH = 0;
 int g_animTargetAlphaPct = 100;
@@ -561,6 +568,13 @@ bool isPhoneRelatedWindow(HWND h) {
 std::atomic<bool> g_autoF6Unlocked{false};
 std::atomic<ULONGLONG> g_lastAutoF6Ms{0};
 
+bool layerSupportsAutoF6() {
+    const ui::Layer l = ui::layer();
+    if (l != ui::Layer::Larp && l != ui::Layer::Vodka && l != ui::Layer::Shadder) return false;
+    if (ui::hotkey(ui::Hotkey::Menu) == VK_F6 || ui::hotkey(ui::Hotkey::Spooner) == VK_F6) return false;
+    return true;
+}
+
 bool isOsCursorVisible() {
     CURSORINFO ci{};
     ci.cbSize = sizeof(ci);
@@ -632,7 +646,7 @@ void updateAutoF6Hover(HWND fg) {
     }
     s_prevEsc = escDown;
 
-    const bool enabled = g_hoverMouseLock.load(std::memory_order_relaxed);
+    const bool enabled = g_hoverMouseLock.load(std::memory_order_relaxed) && layerSupportsAutoF6();
     const bool active = g_open.load(std::memory_order_relaxed) ||
                         (g_miniMode.load(std::memory_order_relaxed) && g_miniCursorMode.load(std::memory_order_relaxed));
 
@@ -2705,7 +2719,7 @@ const wchar_t* kHomeHtml_19 = LR"HTML(      if (!u) return;
     }
     function onBrightSlide(v) {
       theme.brightness = Math.max(40, Math.min(100, parseInt(v, 10) || 100));
-      saveTheme(); applyTheme(); msg('brightness:' + theme.brightness);
+      saveTheme(); applyBrightnessFilter(); syncVisualSliders(); msg('brightness:' + theme.brightness);
     }
     function onOpacSlide(v) {
       theme.opacity = Math.max(35, Math.min(100, parseInt(v, 10) || 100));
@@ -2952,7 +2966,7 @@ const wchar_t* kHomeHtml_21 = LR"HTML(        }
       var pb = document.getElementById('npPlayBtn');
       if (pb && pb.getAttribute('data-p') !== playKey) { pb.setAttribute('data-p', playKey); pb.innerHTML = playSvg; }
       var pr = document.getElementById('npProg');
-      if (pr) pr.style.width = Math.max(0, Math.min(100, (d.progress || 0) * 100)).toFixed(1) + '%';
+      if (pr) pr.style.width = Math.max(0, Math.min(100, Number(d.progress) || 0)).toFixed(1) + '%';
       var cpt = document.getElementById('cpTitle'), cpa = document.getElementById('cpArtist'), cpi = document.getElementById('cpArtImg'), cpe = document.getElementById('cpEq'), cpp = document.getElementById('cpPlayBtn');
       if (cpt) cpt.textContent = d.title || 'Vice Audio';
       if (cpa) cpa.textContent = d.artist || 'Medya hazır';
@@ -3092,7 +3106,9 @@ const wchar_t* kHomeHtml_23 = LR"HTML(      if (!q) { drop.classList.remove('ope
       for (var i = 0; i < CHEAT_CATALOG.length; i++) {
         var c = CHEAT_CATALOG[i];
         if (c.title.toLowerCase().indexOf(low) !== -1 || c.sub.toLowerCase().indexOf(low) !== -1) {
-          h += '<button class="spot-item" onclick="msg(\'' + c.action + '\'); closeSpotlight()"><span class="spot-title">' + esc(c.title) + '</span><span class="spot-tag">Aç / Kapa</span></button>';
+          var onclk = c.isSys ? (c.action === 'settings' ? 'toggleSettings(true)' : 'msg(\'carplay:1\')') : ('msg(\'' + c.action + '\')');
+          var tag = c.isSys ? 'Aç' : 'Aç / Kapa';
+          h += '<button class="spot-item" onclick="' + onclk + '; closeSpotlight()"><span class="spot-title">' + esc(c.title) + '</span><span class="spot-tag">' + tag + '</span></button>';
         }
       }
       for (var wk in WEATHER_NAMES) {
@@ -3265,10 +3281,10 @@ std::wstring buildStateJson() {
                g_carPlayMode.load(std::memory_order_relaxed) ? L"true" : L"false",
                st.clockHour,
                st.clockMinute,
-               st.scalePct,
-               st.webZoomPct,
-               st.mediaVolumePct,
-               st.hotkeyVk,
+               g_scalePct.load(std::memory_order_relaxed),
+               g_webZoomPct.load(std::memory_order_relaxed),
+               g_mediaVolumePct.load(std::memory_order_relaxed),
+               g_hotkeyVk.load(std::memory_order_relaxed),
                g_brightnessPct.load(std::memory_order_relaxed),
                g_opacityPct.load(std::memory_order_relaxed),
                g_carPlayOpacityPct.load(std::memory_order_relaxed),
@@ -3672,6 +3688,10 @@ void showHomeTab() {
     if (g_urlEdit) SetWindowTextW(g_urlEdit, L"kastcity.os");
     g_textInputActive.store(false, std::memory_order_relaxed);
     g_returnFocusToGameAtMs = 0;
+    if (g_landscapeMode.load(std::memory_order_relaxed) && !g_carPlayMode.load(std::memory_order_relaxed)) {
+        transitionDisplayMode(false, false, true, true);
+        return;
+    }
     updateLayout(false);
     pushNowPlayingToHome();
     enqueueJsonToPhone(buildStateJson());
@@ -3679,6 +3699,7 @@ void showHomeTab() {
 
 void showWebTab() {
     if (!g_hasWebTab || !g_webview) return;
+    const bool leftCarPlay = g_carPlayMode.exchange(false, std::memory_order_relaxed);
     g_isHomePage = false;
     g_urlBarOpen = false;
     if (g_urlEdit) {
@@ -3689,6 +3710,10 @@ void showWebTab() {
     g_textInputActive.store(false, std::memory_order_relaxed);
     g_returnFocusToGameAtMs = 0;
     updateLayout(false);
+    if (leftCarPlay) {
+        enqueueJsonToPhone(buildStateJson());
+        pushAction("kastcity:syncstate");
+    }
 }
 
 void navigateUrlOrSearch(const std::wstring& raw, bool reuseIfSameHost = false) {
@@ -3716,6 +3741,7 @@ void navigateUrlOrSearch(const std::wstring& raw, bool reuseIfSameHost = false) 
             return;
         }
     }
+    const bool leftCarPlay = g_carPlayMode.exchange(false, std::memory_order_relaxed);
     g_hasWebTab = true;
     g_webUrl = u;
     g_isHomePage = false;
@@ -3728,6 +3754,10 @@ void navigateUrlOrSearch(const std::wstring& raw, bool reuseIfSameHost = false) 
     g_returnFocusToGameAtMs = 0;
     updateLayout(false);
     pushNowPlayingToHome();
+    if (leftCarPlay) {
+        enqueueJsonToPhone(buildStateJson());
+        pushAction("kastcity:syncstate");
+    }
 }
 
 void applyRoundedRegion(HWND hwnd, int w, int h, int cornerDiam, bool flatTop) {
@@ -3954,7 +3984,7 @@ void updateLayout(bool repositionToCorner, bool forceReset) {
             curX += sbBtn + sbGap;
         }
         if (land) {
-            g_hitBtns.push_back({kHitCarPlay, {curX, sbY, curX + dp(48), sbY + sbBtn}});
+            g_hitBtns.push_back({kHitCarPlay, {curX, sbY, curX + dp(56), sbY + sbBtn}});
         }
         const int closeX = pw - bezel - dp(10) - sbBtn;
         const int miniX = closeX - sbGap - sbBtn;
@@ -4555,6 +4585,7 @@ void setMiniCursorMode(bool on) {
         updateLayout(false, false);
         InvalidateRect(g_phoneHwnd, nullptr, FALSE);
         restoreCursorAndGameFocus();
+        releaseAutoF6IfHeld();
     }
 }
 
@@ -4577,6 +4608,7 @@ void setMiniPlayerMode(bool mini) {
         ShowWindow(g_phoneHwnd, SW_SHOWNOACTIVATE);
         RedrawWindow(g_phoneHwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_NOERASE);
         restoreCursorAndGameFocus();
+        releaseAutoF6IfHeld();
     } else {
         g_open.store(true, std::memory_order_relaxed);
         g_temporarilyDemoted = false;
@@ -5489,7 +5521,8 @@ LRESULT CALLBACK phoneWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             const int hk = g_hotkeyVk.load(std::memory_order_relaxed);
             const bool hkDown = (GetAsyncKeyState(hk) & 0x8000) != 0;
             if (hkDown && !prevHotkeyFallback) {
-                if (GetTickCount64() - g_lastKbHandlerMs.load(std::memory_order_relaxed) > 250) {
+                if (!ui::capturingKey() && !ui::textInputActive() &&
+                    GetTickCount64() - g_lastKbHandlerMs.load(std::memory_order_relaxed) > 250) {
                     if (isGameProcessWindow(fg) || isPhoneRelatedWindow(fg)) {
                         requestToggleDebounced();
                     }
@@ -6006,12 +6039,12 @@ void bringLastVehicleToPlayer() {
     Vehicle cur = game::vehicle();
     Vehicle target = resolveLastVehicle();
     if (!game::exists(target)) {
-        util::toast("Telefon: Son aracin dunyada bulunamadi (Garajim'dan cagirabilirsin)");
+        util::toast("Telefon: Son aracın dünyada bulunamadı (Garajım'dan çağırabilirsin)");
         postPhoneToast(L"Son aracın bulunamadı — Garajım'dan çağırabilirsin");
         return;
     }
     if (game::exists(cur) && cur == target) {
-        util::toast("Telefon: Zaten bu aracin icindesin");
+        util::toast("Telefon: Zaten bu aracın içindesin");
         postPhoneToast(L"Zaten bu aracın içindesin");
         return;
     }
@@ -6023,8 +6056,8 @@ void bringLastVehicleToPlayer() {
     ENTITY::FREEZE_ENTITY_POSITION(target, FALSE);
 
     std::string nm = models::vehicleName(game::modelOf(target));
-    if (nm.empty()) nm = "Arac";
-    util::toast("Telefon: %s yanina getirildi", nm.c_str());
+    if (nm.empty()) nm = "Araç";
+    util::toast("Telefon: %s yanına getirildi", nm.c_str());
     postPhoneToast(utf8ToWide(nm) + L" yanına getirildi");
 }
 
@@ -6084,6 +6117,10 @@ void syncTrainerState(bool forceNow) {
         static Vector3 s_prevTelPos{};
         static bool s_hasTelPos = false;
         static Vehicle s_prevTelVeh{};
+        static float s_maxKmh = 0.0f;
+        static float s_zeroBest = 0.0f;
+        static uint64_t s_zeroStartMs = 0;
+        static bool s_zeroArmed = true;
         Vehicle vTel = currentPlayerVehicle();
         if (game::exists(vTel)) {
             if (!s_hasTelPos || vTel != s_prevTelVeh) {
@@ -6091,6 +6128,10 @@ void syncTrainerState(bool forceNow) {
                 s_prevRawKmh = 0.0f;
                 s_smoothAccel = 0.0f;
                 s_shiftDip = 0.0f;
+                s_maxKmh = 0.0f;
+                s_zeroBest = 0.0f;
+                s_zeroStartMs = 0;
+                s_zeroArmed = true;
             }
             float rawKmh = std::max(0.0f, ENTITY::GET_ENTITY_SPEED(vTel) * 3.6f);
             Vector3 curPos = game::coords(vTel);
@@ -6158,10 +6199,6 @@ void syncTrainerState(bool forceNow) {
             if (s_smoothKmh < 0.25f) s_smoothKmh = 0.0f;
             if (s_smoothRpm < 0.5f) s_smoothRpm = 0.0f;
         }
-        static float s_maxKmh = 0.0f;
-        static float s_zeroBest = 0.0f;
-        static uint64_t s_zeroStartMs = 0;
-        static bool s_zeroArmed = true;
         static int s_lastSentHp = -1;
         static int s_lastSentFuel = -2;
         static char s_lastSentGear = 0;
@@ -6281,13 +6318,18 @@ void syncTrainerState(bool forceNow) {
     cur.scalePct = g_scalePct.load(std::memory_order_relaxed);
     cur.webZoomPct = g_webZoomPct.load(std::memory_order_relaxed);
     cur.mediaVolumePct = g_mediaVolumePct.load(std::memory_order_relaxed);
+    cur.brightnessPct = g_brightnessPct.load(std::memory_order_relaxed);
+    cur.opacityPct = g_opacityPct.load(std::memory_order_relaxed);
+    cur.carPlayOpacityPct = g_carPlayOpacityPct.load(std::memory_order_relaxed);
+    cur.hoverMouseLock = g_hoverMouseLock.load(std::memory_order_relaxed);
+    cur.driveMode = g_driveMode.load(std::memory_order_relaxed);
     cur.hotkeyVk = g_hotkeyVk.load(std::memory_order_relaxed);
 
     Vehicle nameV = cur.inVehicle ? curV : resolveLastVehicle();
     cur.hasLastCar = game::exists(nameV);
     if (cur.hasLastCar) {
         cur.lastCarName = models::vehicleName(game::modelOf(nameV));
-        if (cur.lastCarName.empty()) cur.lastCarName = cur.inVehicle ? "Arac" : "Son Arac";
+        if (cur.lastCarName.empty()) cur.lastCarName = cur.inVehicle ? "Araç" : "Son Araç";
     }
 
     if (game::me().valid()) {
@@ -6296,7 +6338,7 @@ void syncTrainerState(bool forceNow) {
         cur.clockMinute = CLOCK::GET_CLOCK_MINUTES();
     }
 
-    if (!s_hasSent || cur != s_lastSent) {
+    if (forceNow || !s_hasSent || cur != s_lastSent) {
         s_lastSent = cur;
         s_hasSent = true;
         {
@@ -6326,7 +6368,17 @@ void onKeyboard(DWORD key, WORD, BYTE, BOOL, BOOL isWithAlt, BOOL wasDownBefore,
     }
     if (isUpNow || wasDownBefore) return;
 
+    // If ViceHook's plugin reload key (e.g. Insert) is pressed, begin closing the WebView2 UI thread
+    // asynchronously before FreeLibrary enters DllMain under the Loader Lock.
+    const int reloadVk = ui::vhKey(1);
+    if (reloadVk > 0 && int(key) == reloadVk && !ui::capturingKey() && !ui::textInputActive()) {
+        if (g_phoneHwnd && IsWindow(g_phoneHwnd)) {
+            PostMessageW(g_phoneHwnd, WM_CLOSE, 0, 0);
+        }
+    }
+
     if (int(key) == g_hotkeyVk.load(std::memory_order_relaxed)) {
+        if (ui::capturingKey() || ui::textInputActive()) return;
         g_lastKbHandlerMs.store(GetTickCount64(), std::memory_order_relaxed);
         toggle();
         return;
@@ -6397,7 +6449,7 @@ void tick() {
             player::state().god = !before.god;
             player::applyOffs(before);
             const bool on = player::state().god;
-            util::toast(on ? "Telefon: Olumsuzluk ACIK" : "Telefon: Olumsuzluk KAPALI");
+            util::toast(on ? "Telefon: Ölümsüzlük AÇIK" : "Telefon: Ölümsüzlük KAPALI");
             postPhoneToast(on ? L"Ölümsüzlük AÇIK" : L"Ölümsüzlük KAPALI");
         } else if (act == "kastcity:neverwanted") {
             const player::State before = player::state();
@@ -6407,21 +6459,21 @@ void tick() {
             }
             player::applyOffs(before);
             const bool on = player::state().neverWanted;
-            util::toast(on ? "Telefon: Asla Aranma ACIK" : "Telefon: Asla Aranma KAPALI");
+            util::toast(on ? "Telefon: Asla Aranma AÇIK" : "Telefon: Asla Aranma KAPALI");
             postPhoneToast(on ? L"Asla Aranma AÇIK" : L"Asla Aranma KAPALI");
         } else if (act == "kastcity:stamina") {
             const player::State before = player::state();
             player::state().stamina = !before.stamina;
             player::applyOffs(before);
             const bool on = player::state().stamina;
-            util::toast(on ? "Telefon: Sinirsiz Kondisyon ACIK" : "Telefon: Sinirsiz Kondisyon KAPALI");
+            util::toast(on ? "Telefon: Sınırsız Kondisyon AÇIK" : "Telefon: Sınırsız Kondisyon KAPALI");
             postPhoneToast(on ? L"Sınırsız Kondisyon AÇIK" : L"Sınırsız Kondisyon KAPALI");
         } else if (act == "kastcity:noragdoll") {
             const player::State before = player::state();
             player::state().noRagdoll = !before.noRagdoll;
             player::applyOffs(before);
             const bool on = player::state().noRagdoll;
-            util::toast(on ? "Telefon: Dusme Korumasi ACIK" : "Telefon: Dusme Korumasi KAPALI");
+            util::toast(on ? "Telefon: Düşme Koruması AÇIK" : "Telefon: Düşme Koruması KAPALI");
             postPhoneToast(on ? L"Düşme Koruması AÇIK" : L"Düşme Koruması KAPALI");
         } else if (act == "kastcity:superjump") {
             const player::State before = player::state();
@@ -6474,14 +6526,14 @@ void tick() {
             postPhoneToast(L"Trafik temizlendi (" + std::to_wstring(removed) + L" araç)");
         } else if (act == "kastcity:wanted") {
             if (game::me().valid()) PLAYER::CLEAR_PLAYER_WANTED_LEVEL(game::me());
-            util::toast("Telefon: Aranma seviyesi sifirlandi");
+            util::toast("Telefon: Aranma seviyesi sıfırlandı");
             postPhoneToast(L"Aranma seviyesi sıfırlandı");
         } else if (act == "kastcity:repair") {
             if (kc::vehicle::repair(kc::vehicle::current())) {
-                util::toast("Telefon: Arac tamir edildi");
+                util::toast("Telefon: Araç tamir edildi");
                 postPhoneToast(L"Araç tamir edildi");
             } else {
-                util::toast("Telefon: Bir aracin icinde degilsin");
+                util::toast("Telefon: Bir aracın içinde değilsin");
                 postPhoneToast(L"Bir aracın içinde değilsin");
             }
         } else if (act == "kastcity:flipcar") {
@@ -6679,13 +6731,18 @@ void tick() {
     }
 }
 
-void shutdown(bool processExiting) {
+void shutdown(bool inDllMainOrExiting) {
     releaseAutoF6IfHeld();
     if (!g_running.exchange(false)) return;
     g_open.store(false, std::memory_order_relaxed);
     g_miniMode.store(false, std::memory_order_relaxed);
 
-    if (processExiting) {
+    if (g_phoneHwnd && IsWindow(g_phoneHwnd)) {
+        PostMessageW(g_phoneHwnd, WM_CLOSE, 0, 0);
+    }
+
+    if (inDllMainOrExiting) {
+        // Under the OS Loader Lock (DllMain) or process termination, never block on WaitForSingleObject.
         if (g_thread) {
             CloseHandle(g_thread);
             g_thread = nullptr;
@@ -6693,9 +6750,6 @@ void shutdown(bool processExiting) {
         return;
     }
 
-    if (g_phoneHwnd && IsWindow(g_phoneHwnd)) {
-        PostMessageW(g_phoneHwnd, WM_CLOSE, 0, 0);
-    }
     if (g_thread) {
         WaitForSingleObject(g_thread, 2500);
         CloseHandle(g_thread);
@@ -6705,7 +6759,7 @@ void shutdown(bool processExiting) {
 
 void toggle() {
     if (!g_available.load(std::memory_order_relaxed)) {
-        util::toast("WebView2 Runtime bulunamadi (Microsoft Edge WebView2 gerekli).");
+        util::toast("WebView2 Runtime bulunamadı (Microsoft Edge WebView2 gerekli).");
         return;
     }
     requestToggleDebounced();

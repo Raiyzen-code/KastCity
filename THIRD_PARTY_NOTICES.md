@@ -129,3 +129,8 @@ SOFTWARE.
 - **paryzius (`ttpf-viewer`) & SixNG format notes:** Gfx10 detiling, mip-tail placement, and RDS5/ETPF texture store format references used in `src/kc_ttpf.cpp`.
 - **MurmurHash3_x64_128:** Austin Appleby's public-domain hashing algorithm.
 - **Microsoft Edge WebView2:** Used dynamically at runtime for the in-game 2D Phone and CarPlay interface (requires Microsoft Edge WebView2 Runtime installed on the user's system).
+
+
+## v1.2.0 Upstream Updates
+- **ViceHook SDK & DLL (`v0.38.1`)**: Official signed release by `0x000NULL` (https://github.com/0x000NULL/vicehook/releases).
+- **Kerosene (`v0.15.6-alpha`, MIT License)**: Selected MIT-licensed fixes (`search_text.h`, `training_rewards.h`, `vehshop_tires.h`, and Mod Shop wheel/rim repair logic) from https://github.com/ACDevkit/Kerosene.

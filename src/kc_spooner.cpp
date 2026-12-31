@@ -1241,9 +1241,7 @@ struct Browser {
 } g_br;
 constexpr int kBrowserRows = 12;
 std::string lower(const std::string& s) {
-    std::string o = s;
-    for (char& ch : o) ch = char(std::tolower(static_cast<unsigned char>(ch)));
-    return o;
+    return searchtext::fold(s);
 }
 const char* kindLabel(uint64_t key) {
     if (models::find(models::VEHICLES, key)) return "Vehicle";

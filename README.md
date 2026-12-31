@@ -1,6 +1,8 @@
 # KastCity — GTA VI Türkçe Trainer
 
-**KastCity**, **GTA VI (1.0.2.1 / Xbox Series build)**, **VODKA 0.9.0+** ve **ViceHook** ile uyumlu, modüler C++17 (MSVC x64) mimarisiyle geliştirilmiş Türkçe oyun içi trainer ve araç paketidir.
+**KastCity**, **GTA VI (1.0.2.1 / Xbox Series build)** ve **ViceHook** ile uyumlu, modüler C++17 (MSVC x64) mimarisiyle geliştirilmiş Türkçe oyun içi trainer ve araç paketidir.
+
+**Desteklenen PC Portları:** **VODKA / Vodka Continued**, **Tequila**, **Darner**, **Suspect (Classic & Native)**, **Larp / LMB**, **MiniXS**, **SHADDER**.
 
 ## Öne Çıkan Özellikler
 
@@ -20,7 +22,7 @@
 
 | Kısayol | İşlev |
 | :--- | :--- |
-| **`F4`** *(VODKA/larp)* / **`F7`** *(VIctory)* / **`RB + Sol`** | KastCity Menüsünü Aç / Kapat *(Ayarlar > Kısayollar'dan değiştirilebilir)* |
+| **`F4`** / **`RB + Sol`** | KastCity Menüsünü Aç / Kapat *(Ayarlar > Kısayollar'dan değiştirilebilir)* |
 | **`HOME`** | 2D Telefon / CarPlay (WebView2) Aç / Kapat |
 | **`F2`** *(VODKA/SHADDER)* | Ghost Observer (Serbest Kamera) |
 | **`F3`** *(VODKA)* | Temiz Kayıt Modu (Clean Mode) |
@@ -34,10 +36,15 @@
 
 ## Kurulum (Son Kullanıcı)
 
-1. [GitHub Releases](https://github.com/Raiyzen-code/KastCity/releases) sayfasından en güncel **`KastCity-v1.0.0-Release.zip`** paketini indirin ve bir klasöre çıkartın.
+1. [GitHub Releases](https://github.com/Raiyzen-code/KastCity/releases) sayfasından en güncel **`KastCity-v1.1.0-Release.zip`** paketini indirin ve bir klasöre çıkartın.
 2. **Microsoft Edge WebView2 Runtime**'ın bilgisayarınızda kurulu olduğundan emin olun (Windows 11'de yerleşik gelir; 2D Telefon ve CarPlay için gereklidir).
-3. Paket içindeki **`install.bat`** dosyasını çalıştırıp oyun / VODKA `mods` klasörünü seçin — veya `KastCity.asi` ile `KastCity\` klasörünü doğrudan `mods\` dizinine kopyalayın.
+3. Paket içindeki **`install.bat`** dosyasını çalıştırıp oyun / launcher `mods` klasörünü seçin — veya `KastCity.asi` ile `KastCity\` klasörünü doğrudan `mods\` dizinine kopyalayın.
 4. `ViceHook.dll` kurulu değilse ViceHook kurulumunuzun `mods\` dizininde bulunduğundan emin olun.
+
+### Porta Özel Kurulum Notları
+- **Vodka Continued (v1.1.4+):** Native renderer modları devre dışı bırakır; KastCity'nin yüklenmesi için launcher'dan **Normal renderer** seçilmelidir.
+- **Suspect (Classic & Native):** Her iki motor için ortak mod klasörü `%LOCALAPPDATA%\Suspect\mods` yoludur (veya dosyaları doğrudan Suspect launcher penceresine sürükleyip bırakabilirsiniz).
+- **Tequila:** Kurulumu `tequila.exe` yanındaki `mods\` klasörüne yapın (`native\` alt klasörüne değil).
 
 ## Kaynaktan Derleme
 
@@ -52,7 +59,7 @@ cd KastCity
 build.bat
 ```
 - `build.bat` otomatik olarak Visual Studio x64 ortamını yükler, `ViceHook.lib` oluşturur ve `KastCity.asi` dosyasını (`x64 Release`, `/std:c++17`) derler.
-- GitHub Releases için temiz dağıtım arşivi (`KastCity-v1.0.0-Release.zip`) oluşturmak için **`release.bat`** betiğini çalıştırabilirsiniz.
+- GitHub Releases için temiz dağıtım arşivi (`KastCity-v1.1.0-Release.zip`) oluşturmak için **`release.bat`** betiğini çalıştırabilirsiniz.
 
 ## Lisans ve Atıflar (Credits)
 

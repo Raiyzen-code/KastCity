@@ -15,6 +15,7 @@
 #include <cctype>
 #include <cstring>
 #include <cwchar>
+#include <cwctype>
 #include <initializer_list>
 #include <iterator>
 #include <sstream>
@@ -864,8 +865,8 @@ const char* const kHotkeyLabels[] = {"Open / Close Menu", "Clean Recording Mode"
 const char* const kHotkeyIni[] = {"menu_key", "clean_key", "ghost_key", "noclip_key", "waypoint_key",
                                   "undo_teleport_key", "auto_drive_key", "vehicle_jump_key", "restore_character_key",
                                   "spooner_key", "reload_plugins_key", "search_key", "favorites_key", "favorite_row_key"};  // reload_plugins_key isn't written: ViceHook keeps its key (ViceHook.ini)
-const int kAutoVictory[] = {VK_F7, VK_F8, VK_F9, VK_F11, 0, 0, 0, 0, 0, VK_F6, 0, 0, 0, VK_OEM_PLUS};
-const int kAutoDarner[] = {VK_F6, VK_F10, VK_F9, VK_F11, 0, 0, 0, 0, 0, VK_F12, 0, 0, 0, VK_OEM_PLUS};
+const int kAutoVictory[] = {VK_F4, VK_F8, VK_END, VK_F11, 0, 0, 0, 0, 0, VK_F6, 0, 0, 0, VK_OEM_PLUS};
+const int kAutoDarner[] = {VK_F6, VK_F10, VK_END, VK_F11, 0, 0, 0, 0, 0, VK_F12, 0, 0, 0, VK_OEM_PLUS};
 // mouse-and-keyboard mode), F7 (its first-person view, since 4.3), F9 (its performance panel) and F10 (its settings
 // menu); GIMZZY's build F2 (lets the mouse go). Read in larp-amd's source, 2026-12-06 (crates/larp-hle/src/modules/
 // brake, commit eca5641) and F8 (vehicle camera auto-center, 4494143) in gameinput/mouse.rs on 2026-12-06, and its
@@ -880,11 +881,13 @@ const int kAutoNerr[] = {VK_F5, VK_F8, VK_HOME, VK_F11, 0, 0, 0, 0, 0, VK_END, 0
 // MiniXS (Androtim/MiniXS, read 2026-12-10: crates/larp-hle/src/modules/gameinput.rs, gameinput/mouse.rs) uses F1 and
 // F10 (its menu), F3 (its performance panel), F5 (force on-foot), F6 (mouse capture), F7 (first person), F8 (vehicle
 // camera auto-center) and F12 (screenshots); F9 it leaves to PresentMon.
-const int kAutoMiniXS[] = {VK_F4, VK_F2, VK_HOME, VK_F11, 0, 0, 0, 0, 0, VK_F9, 0, 0, 0, VK_OEM_PLUS};
+const int kAutoMiniXS[] = {VK_F4, VK_F2, VK_HOME, VK_F11, 0, 0, 0, 0, 0, VK_END, 0, 0, 0, VK_OEM_PLUS};
 // keys (F5 force on-foot, F7 first person, F8 vehicle camera auto-center, F9 its performance HUD, F10 its settings
 // panel) plus Shift+F9, Shift+F10 and Ctrl+F12 (a bug bundle). Read in v0.6.3's larp.exe and README, 2026-12-17.
 // larp's keys but First Person on End, so Ctrl+F12 never toggles it (and hotkeyPressed ignores Ctrl+F12 there).
 const int kAutoLmb[] = {VK_F4, VK_F3, VK_F1, VK_F11, 0, 0, 0, 0, 0, VK_HOME, 0, 0, 0, VK_OEM_PLUS};
+// Suspect Classic (DKSus17/Suspect, larp-based): F3 is benchmark comparison and F5-F10 are emulator hotkeys (F10 menu).
+const int kAutoSuspectClassic[] = {VK_F4, VK_F2, VK_F1, VK_F11, 0, 0, 0, 0, 0, VK_HOME, 0, 0, 0, VK_OEM_PLUS};
 // Vodka (skuza's fork of larp) uses F5 (force on-foot), F6 (cursor lock), F7 (first person), F8 (vehicle camera
 // auto-center), F9 (performance HUD) and F10 (settings menu), plus [ and ] for aim sensitivity and Alt+Enter. Read in
 // Vodka's source, 2026-12-09 (crates/larp-hle/src/modules/gameinput.rs, gameinput/mnk.rs, settings/menu.rs).
@@ -903,12 +906,13 @@ static_assert(std::size(kHotkeyLabels) == size_t(Hotkey::Count) && std::size(kHo
                   std::size(kAutoVictory) == size_t(Hotkey::Count) && std::size(kAutoDarner) == size_t(Hotkey::Count) &&
                   std::size(kAutoLarp) == size_t(Hotkey::Count) && std::size(kAutoNerr) == size_t(Hotkey::Count) &&
                   std::size(kAutoMiniXS) == size_t(Hotkey::Count) && std::size(kAutoVodka) == size_t(Hotkey::Count) &&
-                  std::size(kAutoShadder) == size_t(Hotkey::Count) && std::size(kAutoLmb) == size_t(Hotkey::Count),
+                  std::size(kAutoShadder) == size_t(Hotkey::Count) && std::size(kAutoLmb) == size_t(Hotkey::Count) &&
+                  std::size(kAutoSuspectClassic) == size_t(Hotkey::Count),
               "every hotkey table has one entry per ui::Hotkey");
 static_assert(size_t(Hotkey::Count) <= sizeof(Settings::keys) / sizeof(int), "Settings::keys holds every hotkey");
 // Where an automatic hotkey goes when its key is taken (by a key you picked for another hotkey): the first free one.
-const int kSpare[] = {VK_F5, VK_F4, VK_F12, VK_F11, VK_F8, VK_F3, VK_F6, VK_F9, VK_F7, VK_F10, VK_F1, VK_F2,
-                      VK_HOME, VK_END, VK_PRIOR, VK_NEXT, VK_DELETE, VK_PAUSE, VK_SCROLL};
+const int kSpare[] = {VK_F4, VK_F5, VK_F12, VK_F11, VK_F8, VK_F3, VK_F6, VK_END, VK_F10, VK_F1, VK_F2,
+                      VK_HOME, VK_PRIOR, VK_NEXT, VK_DELETE, VK_PAUSE, VK_SCROLL};
 
 std::function<void(int)> g_captureDone;
 bool g_capturing = false;
@@ -987,10 +991,52 @@ static bool underLarpMoreBetter() {
     }();
     return detected;
 }
-// The layer, by the name of the program the game runs in: vodka*.exe (Vodka), darner*.exe, larp*.exe (listed as
-// CNF), minixs*.exe (MiniXS) and bandaid*.exe (bandaid; both forks of larp: larp's keys), else VIctory. Vodka is a fork of larp, and its releases
-// before the rename shipped the runtime as larp.exe: a larp*.exe with vodka-launcher.exe beside it is Vodka (it has
-// Vodka's keys, not larp's).
+static bool hasFileBeside(const std::wstring& folder, const wchar_t* rel) {
+    if (folder.empty()) return false;
+    const DWORD a = GetFileAttributesW((folder + rel).c_str());
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+static bool containsAsciiCI(const std::wstring& hay, const wchar_t* needle) {
+    std::wstring h = hay;
+    for (wchar_t& c : h) c = towlower(c);
+    return h.find(needle) != std::wstring::npos;
+}
+// Tequila (recompdev/tequila): VODKA-based port (tequila*.exe, or larp*.exe with tequila-launcher.exe beside it).
+static bool underTequila() {
+    static const bool detected = [] {
+        std::wstring folder, name;
+        programPath(folder, name);
+        if (name.empty()) return false;
+        if (_wcsnicmp(name.c_str(), L"tequila", 7) == 0) return true;
+        if (_wcsnicmp(name.c_str(), L"larp", 4) == 0 && hasFileBeside(folder, L"tequila-launcher.exe")) return true;
+        return false;
+    }();
+    return detected;
+}
+// Suspect (DKSus17/Suspect): dual-engine port (suspect-classic.exe / suspect-native.exe / VIctory-Suspect*.exe).
+static bool underSuspect() {
+    static const bool detected = [] {
+        std::wstring folder, name;
+        programPath(folder, name);
+        if (name.empty()) return false;
+        return _wcsnicmp(name.c_str(), L"suspect", 7) == 0 || _wcsnicmp(name.c_str(), L"victory-suspect", 15) == 0;
+    }();
+    return detected;
+}
+static bool underSuspectNative() {
+    static const bool detected = [] {
+        if (!underSuspect()) return false;
+        std::wstring folder, name;
+        programPath(folder, name);
+        return containsAsciiCI(name, L"native");
+    }();
+    return detected;
+}
+static bool underSuspectClassic() { return underSuspect() && !underSuspectNative(); }
+
+// The layer, by the name of the program the game runs in: vodka*.exe (Vodka / Vodka Continued), tequila*.exe (Tequila),
+// darner*.exe / suspect-native*.exe (Darner), suspect-classic*.exe / larp*.exe / minixs*.exe / bandaid*.exe (Larp),
+// shadder*.exe (Shadder), else VIctory.
 Layer layer() {
     static const Layer detected = [] {
         std::wstring folder, nameBuf;
@@ -998,13 +1044,18 @@ Layer layer() {
         if (nameBuf.empty()) return Layer::Victory;
         const wchar_t* name = nameBuf.c_str();
         if (_wcsnicmp(name, L"vodka", 5) == 0) return Layer::Vodka;
+        if (_wcsnicmp(name, L"tequila", 7) == 0) return Layer::Vodka;
         if (_wcsnicmp(name, L"shadder", 7) == 0) return Layer::Shadder;  // shadder-v10-engine.exe (0.13.1)
         if (_wcsnicmp(name, L"darner", 6) == 0) return Layer::Darner;
+        if (_wcsnicmp(name, L"suspect", 7) == 0 || _wcsnicmp(name, L"victory-suspect", 15) == 0) {
+            return containsAsciiCI(nameBuf, L"native") ? Layer::Darner : Layer::Larp;
+        }
         if (_wcsnicmp(name, L"minixs", 6) == 0) return Layer::Larp;
         if (_wcsnicmp(name, L"bandaid", 7) == 0) return Layer::Larp;
         if (_wcsnicmp(name, L"larp", 4) == 0) {
-            const DWORD a = GetFileAttributesW((folder + L"vodka-launcher.exe").c_str());
-            return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY) ? Layer::Vodka : Layer::Larp;
+            if (hasFileBeside(folder, L"vodka-launcher.exe") || hasFileBeside(folder, L"tequila-launcher.exe"))
+                return Layer::Vodka;
+            return Layer::Larp;
         }
         return Layer::Victory;
     }();
@@ -1026,12 +1077,40 @@ static bool underVodkaRdna() {
     }();
     return detected;
 }
+// Vodka Continued (ClemEsBot1/vodka-continued): detected via executable/folder name or README/marker beside or one folder up.
+static bool underVodkaContinued() {
+    static const bool detected = [] {
+        if (layer() != Layer::Vodka || underTequila()) return false;
+        std::wstring folder, name;
+        programPath(folder, name);
+        if (containsAsciiCI(name, L"vodka-continued") || containsAsciiCI(folder, L"vodka-continued")) return true;
+        for (const wchar_t* marker : {L"vodka-continued.exe", L"..\\vodka-continued.exe",
+                                      L"vodka-continued-launcher.exe", L"..\\vodka-continued-launcher.exe"}) {
+            if (hasFileBeside(folder, marker)) return true;
+        }
+        for (const wchar_t* doc : {L"README.md", L"..\\README.md", L"CHANGELOG.md", L"..\\CHANGELOG.md"}) {
+            FILE* f = _wfopen((folder + doc).c_str(), L"rb");
+            if (!f) continue;
+            char buf[512] = {};
+            const size_t n = fread(buf, 1, sizeof buf - 1, f);
+            fclose(f);
+            std::string s(buf, n);
+            for (char& c : s) c = char(tolower(static_cast<unsigned char>(c)));
+            if (s.find("vodka-continued") != std::string::npos || s.find("vodka continued") != std::string::npos)
+                return true;
+        }
+        return false;
+    }();
+    return detected;
+}
 const char* layerName() {
     switch (layer()) {
-        case Layer::Darner: return "darner";
-        case Layer::Larp: return underMiniXS() ? "MiniXS (larp)" : underBandaid() ? "bandaid (larp)" : underNerr() ? "Nerr (larp)"
+        case Layer::Darner: return underSuspectNative() ? "Suspect Native (darner)" : "darner";
+        case Layer::Larp: return underSuspectClassic() ? "Suspect Classic (larp)" : underMiniXS() ? "MiniXS (larp)"
+                               : underBandaid() ? "bandaid (larp)" : underNerr() ? "Nerr (larp)"
                                : underLarpMoreBetter() ? "larp-more-better (larp)" : "larp (CNF)";
-        case Layer::Vodka: return underVodkaRdna() ? "vodka-rdna (Vodka)" : "Vodka";
+        case Layer::Vodka: return underTequila() ? "Tequila (Vodka)" : underVodkaContinued() ? "Vodka Continued (Vodka)"
+                                : underVodkaRdna() ? "vodka-rdna (Vodka)" : "Vodka";
         case Layer::Shadder: return "SHADDER (larp)";
         default: return "VIctory";
     }
@@ -1092,7 +1171,12 @@ bool reservedKey(int vk, std::string* who) {
             {VK_F5, "MiniXS's force on-foot toggle"}, {VK_F6, "MiniXS's mouse capture"},
             {VK_F7, "MiniXS's first-person view"}, {VK_F8, "MiniXS's vehicle camera auto-center"},
             {VK_F10, "MiniXS's settings menu"}, {VK_F12, "MiniXS's screenshot"}, {0, nullptr}};
-        const Taken* t = underMiniXS() ? kMiniXS : underNerr() ? kNerr : kLarp;
+        static const Taken kSuspectClassic[] = {
+            {VK_F3, "Suspect's benchmark comparison"}, {VK_F5, "Suspect's force on-foot toggle"},
+            {VK_F6, "Suspect's cursor lock"}, {VK_F7, "Suspect's first-person view"},
+            {VK_F8, "Suspect's vehicle camera auto-center"}, {VK_F9, "Suspect's performance HUD"},
+            {VK_F10, "Suspect's settings menu"}, {0, nullptr}};
+        const Taken* t = underSuspectClassic() ? kSuspectClassic : underMiniXS() ? kMiniXS : underNerr() ? kNerr : kLarp;
         for (; t->vk; ++t)
             if (t->vk == vk) {
                 if (who) *who = t->who;
@@ -1157,7 +1241,8 @@ static bool pickedKey(int vk) { return vk && !keyName(vk).empty() && !reservedKe
 int autoHotkey(Hotkey h) {
     switch (layer()) {
         case Layer::Darner: return kAutoDarner[int(h)];
-        case Layer::Larp: return (underMiniXS() ? kAutoMiniXS : underNerr() ? kAutoNerr : underLarpMoreBetter() ? kAutoLmb : kAutoLarp)[int(h)];
+        case Layer::Larp: return (underSuspectClassic() ? kAutoSuspectClassic : underMiniXS() ? kAutoMiniXS
+                                      : underNerr() ? kAutoNerr : underLarpMoreBetter() ? kAutoLmb : kAutoLarp)[int(h)];
         case Layer::Vodka: return kAutoVodka[int(h)];
         case Layer::Shadder: return kAutoShadder[int(h)];
         default: return kAutoVictory[int(h)];
@@ -3339,7 +3424,7 @@ void drawCard(Menu& m, const Frame& f, float x, float w, float menuTop) {
     const float menuAlpha = g_alpha;
     g_alpha = menuAlpha * (0.25f + 0.75f * ease);
     const uint32_t acc = accent(), acc2 = accent2();
-    const float cw = w * 1.04f, gap = PX(14.f + th::BorderPx);
+    const float cw = std::min(PX(380.f), w * 1.04f), gap = PX(14.f + th::BorderPx);
     float cx = x + w + gap;
     if (cx + cw > 0.995f) cx = x - gap - cw;
     cx = SnapX(cx);
@@ -3456,34 +3541,112 @@ float g_hlLeft = 0.f;
 bool g_snapLeft = true;
 
 namespace dg {
-uint32_t BgPanel    = 0x080C12C2;
-uint32_t BgFooter   = 0x080C12C2;
-uint32_t BgDesc     = 0x05080D88;
-uint32_t Border     = 0x38BDF840;
-uint32_t DescBorder = 0xFFFFFF1F;
+uint32_t BgPanel    = 0x090D16E6;
+uint32_t BgHeader   = 0x0E1525F0;
+uint32_t BgFooter   = 0x090D16E6;
+uint32_t BgDesc     = 0x060911CC;
+uint32_t Border     = 0x38BDF855;
+uint32_t DescBorder = 0xFFFFFF22;
+uint32_t Divider    = 0xFFFFFF18;
 uint32_t Accent     = 0x38BDF8FF;
-uint32_t RowSelBg   = 0x38BDF824;
-uint32_t TextMain   = 0xE2E8F0FF;
+uint32_t RowSelBg   = 0x38BDF82C;
+uint32_t TextMain   = 0xE6EDF7FF;
 uint32_t TextSel    = 0xFFFFFFFF;
-uint32_t TextDim    = 0x8E9BAEFF;
-uint32_t TextMuted  = 0x8E9BAEFF;
-uint32_t TrackOff   = 0x1E293BFF;
+uint32_t TextDim    = 0x9AA8BCFF;
+uint32_t TextMuted  = 0x7D8DA3FF;
+uint32_t TrackOff   = 0x1B2538FF;
+uint32_t BgSidebar  = 0x0D111AF2;
+uint32_t BgCard     = 0x141926EB;
+uint32_t CardBorder = 0xFFFFFF16;
+uint32_t RowDiv     = 0xFFFFFF10;
+float    LeftDimAlpha = 0.86f;
 constexpr uint32_t KnobOff = 0x64748BFF;
 constexpr uint32_t ActiveGreen = 0x22C55EFF;
 
 void syncFromTheme() {
-    Accent     = g_acc ? g_acc : 0x38BDF8FF;
-    BgPanel    = 0x080C12C2;
-    BgFooter   = 0x080C12C2;
-    BgDesc     = 0x05080D88;
-    Border     = WithA(Accent, 0x40);
-    DescBorder = 0xFFFFFF1F;
-    RowSelBg   = WithA(Accent, 0x24);
-    TextMain   = 0xE2E8F0FF;
-    TextSel    = 0xFFFFFFFF;
-    TextDim    = 0x8E9BAEFF;
-    TextMuted  = 0x8E9BAEFF;
-    TrackOff   = 0x1E293BFF;
+    Accent = g_acc ? g_acc : 0x38BDF8FF;
+    switch (settings.uiStyle) {
+    case 1:  // Vice Neon (Miami night glass)
+        BgPanel      = 0x10081ACC;
+        BgHeader     = 0x180D28D8;
+        BgFooter     = 0x10081ACC;
+        BgDesc       = 0x0D0716C2;
+        Border       = WithA(Accent, 0x6E);
+        DescBorder   = WithA(Accent, 0x38);
+        Divider      = WithA(Accent, 0x28);
+        RowSelBg     = WithA(Accent, 0x32);
+        TextMain     = 0xF3ECF9FF;
+        TextSel      = 0xFFFFFFFF;
+        TextDim      = 0xB8A6CEFF;
+        TextMuted    = 0x9480ADFF;
+        TrackOff     = 0x26173AFF;
+        BgSidebar    = 0x130B20D2;
+        BgCard       = 0x1D132CC4;
+        CardBorder   = WithA(Accent, 0x28);
+        RowDiv       = 0xFFFFFF12;
+        LeftDimAlpha = 0.88f;
+        break;
+    case 2:  // Saf OLED Siyah (Ultra high contrast)
+        BgPanel      = 0x050609DC;
+        BgHeader     = 0x0A0C12E4;
+        BgFooter     = 0x050609DC;
+        BgDesc       = 0x080A0FD2;
+        Border       = 0xFFFFFF2A;
+        DescBorder   = 0xFFFFFF1E;
+        Divider      = 0xFFFFFF16;
+        RowSelBg     = WithA(Accent, 0x28);
+        TextMain     = 0xECEFF4FF;
+        TextSel      = 0xFFFFFFFF;
+        TextDim      = 0x9DA7B8FF;
+        TextMuted    = 0x7A8494FF;
+        TrackOff     = 0x171B24FF;
+        BgSidebar    = 0x06070BE0;
+        BgCard       = 0x10131BD4;
+        CardBorder   = 0xFFFFFF18;
+        RowDiv       = 0xFFFFFF10;
+        LeftDimAlpha = 0.88f;
+        break;
+    case 3:  // Klasik Seffaf (KastCity v1.0.0)
+        BgPanel      = 0x080C12C2;
+        BgHeader     = 0x080C12C2;
+        BgFooter     = 0x080C12C2;
+        BgDesc       = 0x05080D88;
+        Border       = WithA(Accent, 0x40);
+        DescBorder   = 0xFFFFFF1F;
+        Divider      = 0xFFFFFF14;
+        RowSelBg     = WithA(Accent, 0x24);
+        TextMain     = 0xE2E8F0FF;
+        TextSel      = 0xFFFFFFFF;
+        TextDim      = 0x8E9BAEFF;
+        TextMuted    = 0x8E9BAEFF;
+        TrackOff     = 0x1E293BFF;
+        BgSidebar    = 0x080C12AC;
+        BgCard       = 0x0E1422A8;
+        CardBorder   = 0xFFFFFF18;
+        RowDiv       = 0xFFFFFF10;
+        LeftDimAlpha = 0.68f;
+        break;
+    default:  // 0: Obsidyen Cam (Yeni Varsayilan)
+        BgPanel      = 0x0B0C14C8;
+        BgHeader     = 0x11131FD2;
+        BgFooter     = 0x0B0C14C8;
+        BgDesc       = 0x141724C0;
+        Border       = 0xFFFFFF1E;
+        DescBorder   = 0xFFFFFF18;
+        Divider      = 0xFFFFFF14;
+        RowSelBg     = WithA(Accent, 0x2E);
+        TextMain     = 0xE8ECF4FF;
+        TextSel      = 0xFFFFFFFF;
+        TextDim      = 0x9AA3B5FF;
+        TextMuted    = 0x788296FF;
+        TrackOff     = 0x2A2F3FFF;
+        BgSidebar    = 0x10121CD0;
+        BgCard       = 0x181B28C0;
+        CardBorder   = 0xFFFFFF14;
+        RowDiv       = 0xFFFFFF10;
+        LeftDimAlpha = 0.86f;
+        break;
+    }
 }
 }  // namespace dg
 
@@ -3495,57 +3658,106 @@ void drawBorder1px(float x, float y, float w, float h, uint32_t col) {
     rect(x + w - bx, y + by, bx, std::max(0.f, h - by * 2.f), col);
 }
 
-void roundedRect(float x, float y, float w, float h, float rPx, uint32_t col) {
-    if (rPx <= 0.5f) { rect(x, y, w, h, col); return; }
-    const float r = std::min(rPx, std::min(w * g_winW, h * g_winH) * 0.5f);
-    const int ri = int(std::floor(r));
-    const float ry = PY(float(ri));
-    if (h > ry * 2.f) rect(x, y + ry, w, h - ry * 2.f, col);
-    const int step = (ri >= 5) ? 2 : 1;
-    for (int i = 0; i < ri; i += step) {
-        const int span = std::min(step, ri - i);
-        const float dy = r - (float(i) + 0.5f * float(span));
-        const float dx = r - std::sqrt(std::max(0.f, r * r - dy * dy));
-        const float sx = x + PX(dx), sw = std::max(0.f, w - PX(2.f * dx));
-        const float sh = PY(float(span) + 0.15f);
-        rect(sx, y + PY(float(i)), sw, sh, col);
-        rect(sx, y + h - PY(float(i + span)), sw, sh, col);
+void roundedRectCorners(float x, float y, float w, float h, float rTL, float rTR, float rBR, float rBL, uint32_t col) {
+    col = Faded(col);
+    if ((col & 0xFFu) == 0 || w <= 0.f || h <= 0.f) return;
+    g_drew = true;
+    const float maxR = std::min(w * g_winW, h * g_winH) * 0.5f;
+    rTL = std::clamp(rTL, 0.f, maxR);
+    rTR = std::clamp(rTR, 0.f, maxR);
+    rBR = std::clamp(rBR, 0.f, maxR);
+    rBL = std::clamp(rBL, 0.f, maxR);
+    if (rTL <= 0.5f && rTR <= 0.5f && rBR <= 0.5f && rBL <= 0.5f) {
+        drawRect(x, y, w, h, col);
+        return;
     }
+    constexpr int kSeg = 6;  // 6 segments per rounded corner -> <= 28 vertices (drawPoly max is 64)
+    constexpr float kPiHalf = 1.57079632679f;
+    float pts[64 * 2];
+    int n = 0;
+    auto pushPt = [&](float px, float py) {
+        if (n < 64) { pts[n * 2] = px; pts[n * 2 + 1] = py; ++n; }
+    };
+    auto addArc = [&](float cx, float cy, float rPx, float a0, float a1) {
+        if (rPx <= 0.5f) { pushPt(cx, cy); return; }
+        const float rx = PX(rPx), ry = PY(rPx);
+        for (int i = 0; i <= kSeg; ++i) {
+            const float a = a0 + (a1 - a0) * (float(i) / float(kSeg));
+            pushPt(cx + std::cos(a) * rx, cy + std::sin(a) * ry);
+        }
+    };
+    // Clockwise: Top-Left -> Top-Right -> Bottom-Right -> Bottom-Left
+    addArc(x + PX(rTL), y + PY(rTL), rTL, kPiHalf * 2.f, kPiHalf * 3.f);
+    addArc(x + w - PX(rTR), y + PY(rTR), rTR, kPiHalf * 3.f, kPiHalf * 4.f);
+    addArc(x + w - PX(rBR), y + h - PY(rBR), rBR, 0.f, kPiHalf);
+    addArc(x + PX(rBL), y + h - PY(rBL), rBL, kPiHalf, kPiHalf * 2.f);
+    if (n >= 3) drawPoly(pts, n, col);
+}
+
+void roundedRect(float x, float y, float w, float h, float rPx, uint32_t col) {
+    roundedRectCorners(x, y, w, h, rPx, rPx, rPx, rPx, col);
+}
+
+void drawCircle(float cx, float cy, float rPx, uint32_t col) {
+    col = Faded(col);
+    if ((col & 0xFFu) == 0 || rPx <= 0.2f) return;
+    g_drew = true;
+    constexpr int kN = 20;
+    constexpr float kTwoPi = 6.28318530718f;
+    float pts[kN * 2];
+    const float rx = PX(rPx), ry = PY(rPx);
+    for (int i = 0; i < kN; ++i) {
+        const float a = kTwoPi * (float(i) / float(kN));
+        pts[i * 2] = cx + std::cos(a) * rx;
+        pts[i * 2 + 1] = cy + std::sin(a) * ry;
+    }
+    drawPoly(pts, kN, col);
 }
 
 void roundedBorder(float x, float y, float w, float h, float rPx, uint32_t col) {
-    if (rPx <= 0.5f) { drawBorder1px(x, y, w, h, col); return; }
-    const float r = std::min(rPx, std::min(w * g_winW, h * g_winH) * 0.5f);
-    const int ri = int(std::floor(r));
-    const float rx = PX(float(ri)), ry = PY(float(ri));
-    const float bx = PX(1.f), by = PY(1.f);
-    rect(x + rx, y, std::max(0.f, w - rx * 2.f), by, col);
-    rect(x + rx, y + h - by, std::max(0.f, w - rx * 2.f), by, col);
-    rect(x, y + ry, bx, std::max(0.f, h - ry * 2.f), col);
-    rect(x + w - bx, y + ry, bx, std::max(0.f, h - ry * 2.f), col);
-    const int step = (ri >= 5) ? 2 : 1;
-    for (int i = 0; i < ri; i += step) {
-        const int nextI = std::min(ri, i + step);
-        const float dy = r - (float(i) + 0.5f);
-        const float dx = r - std::sqrt(std::max(0.f, r * r - dy * dy));
-        const float dyNext = r - (float(nextI) + 0.5f);
-        const float dxNext = (nextI < ri) ? (r - std::sqrt(std::max(0.f, r * r - dyNext * dyNext))) : 0.f;
-        const float segW = PX(std::max(1.f, std::ceil(dx - dxNext)));
-        const float segH = PY(float(nextI - i));
-        const float lx = x + PX(dxNext), rrx = x + w - PX(dxNext) - segW;
-        rect(lx, y + PY(float(i)), segW, segH, col);
-        rect(rrx, y + PY(float(i)), segW, segH, col);
-        rect(lx, y + h - PY(float(nextI)), segW, segH, col);
-        rect(rrx, y + h - PY(float(nextI)), segW, segH, col);
+    col = Faded(col);
+    if ((col & 0xFFu) == 0 || w <= 0.f || h <= 0.f) return;
+    g_drew = true;
+    const float maxR = std::min(w * g_winW, h * g_winH) * 0.5f;
+    const float r = std::clamp(rPx, 0.f, maxR);
+    if (r <= 0.5f) { drawBorder1px(x, y, w, h, col); return; }
+    constexpr int kSeg = 5;
+    constexpr float kPiHalf = 1.57079632679f;
+    float pts[48 * 2];
+    int n = 0;
+    auto pushPt = [&](float px, float py) {
+        if (n < 48) { pts[n * 2] = px; pts[n * 2 + 1] = py; ++n; }
+    };
+    const float rx = PX(r), ry = PY(r);
+    auto addArc = [&](float cx, float cy, float a0, float a1) {
+        for (int i = 0; i <= kSeg; ++i) {
+            const float a = a0 + (a1 - a0) * (float(i) / float(kSeg));
+            pushPt(cx + std::cos(a) * rx, cy + std::sin(a) * ry);
+        }
+    };
+    addArc(x + rx, y + ry, kPiHalf * 2.f, kPiHalf * 3.f);
+    addArc(x + w - rx, y + ry, kPiHalf * 3.f, kPiHalf * 4.f);
+    addArc(x + w - rx, y + h - ry, 0.f, kPiHalf);
+    addArc(x + rx, y + h - ry, kPiHalf, kPiHalf * 2.f);
+    const float lw = PY(1.0f);
+    for (int i = 0; i < n; ++i) {
+        const int j = (i + 1) % n;
+        drawLine(pts[i * 2], pts[i * 2 + 1], pts[j * 2], pts[j * 2 + 1], lw, col);
     }
 }
 
 void drawSelectionCapsule(float x, float y, float w, float h, uint32_t acc) {
-    rect(x + PX(10.f), y + h, std::max(0.f, w - PX(20.f)), PY(1.5f), WithA(acc, 0x48));
-    rect(x + PX(18.f), y + h + PY(1.5f), std::max(0.f, w - PX(36.f)), PY(1.5f), WithA(acc, 0x22));
-    rect(x + PX(28.f), y + h + PY(3.f), std::max(0.f, w - PX(56.f)), PY(1.5f), WithA(acc, 0x0C));
-    roundedRect(x, y, w, h, 6.f, WithA(acc, 0x24));
-    roundedBorder(x, y, w, h, 6.f, acc);
+    if (settings.uiStyle == 3) {
+        rect(x + PX(10.f), y + h, std::max(0.f, w - PX(20.f)), PY(1.5f), WithA(acc, 0x48));
+        rect(x + PX(18.f), y + h + PY(1.5f), std::max(0.f, w - PX(36.f)), PY(1.5f), WithA(acc, 0x22));
+        roundedRect(x, y, w, h, 6.f, WithA(acc, 0x24));
+        roundedBorder(x, y, w, h, 6.f, acc);
+        return;
+    }
+    roundedRect(x, y, w, h, 6.f, dg::RowSelBg);
+    roundedBorder(x, y, w, h, 6.f, WithA(acc, 0x90));
+    // Crisp 3px left accent indicator pill
+    roundedRect(x + PX(2.f), y + PY(4.f), PX(3.f), std::max(PY(6.f), h - PY(8.f)), 1.5f, acc);
 }
 
 int catIconTex(const std::string& key, bool sel) {
@@ -3574,6 +3786,35 @@ int catIconTex(const std::string& key, bool sel) {
     else { cache[key] = -1; return -1; }
     std::string file = std::string("icons\\") + name + (sel ? "_sel.png" : "_dim.png");
     int t = loadTexture(file);
+    cache[key] = t;
+    return t;
+}
+
+int catIconWhiteTex(const std::string& key) {
+    static std::unordered_map<std::string, int> cache;
+    auto it = cache.find(key);
+    if (it != cache.end()) return it->second;
+    const char* name = nullptr;
+    if (key == "Player") name = "player";
+    else if (key == "Weapons") name = "weapons";
+    else if (key == "Vehicle") name = "vehicle";
+    else if (key == "Teleport") name = "teleport";
+    else if (key == "Spawner") name = "spawner";
+    else if (key == "World") name = "world";
+    else if (key == "NPC Inspector") name = "npc";
+    else if (key == "Visuals") name = "visuals";
+    else if (key == "Creator & Freecam") name = "creator";
+    else if (key == "Sandbox Toys" || key == "Sandbox") name = "sandbox";
+    else if (key == "Spooner") name = "spooner";
+    else if (key == "Mission") name = "mission";
+    else if (key == "Addons") name = "addons";
+    else if (key == "Performans" || key == "Performance") name = "performance";
+    else if (key == "Settings") name = "settings";
+    else if (key == "Favorites") name = "favorites";
+    else if (key == "Search All") name = "favorites";
+    else { cache[key] = -1; return -1; }
+    int t = loadTexture(std::string("icons\\") + name + "_wht.png");
+    if (t < 0) t = catIconTex(key, true);
     cache[key] = t;
     return t;
 }
@@ -3961,12 +4202,22 @@ struct PanelHit {
     bool valid = false;
     float x = 0.f, y = 0.f, w = 0.f, h = 0.f, listY = 0.f, rowH = 0.f;
     int vis = 0, top = 0, total = 0;
+    std::vector<float> rowYs;
 };
 PanelHit g_hitLeft, g_hitRight, g_hitClassic;
 
 int hitTestRow(const PanelHit& ph, float mx, float my) {
     if (!ph.valid || ph.vis <= 0 || ph.total <= 0 || ph.rowH <= 1e-6f) return -1;
     if (mx < ph.x || mx > ph.x + ph.w) return -1;
+    if (!ph.rowYs.empty()) {
+        for (size_t i = 0; i < ph.rowYs.size(); ++i) {
+            if (my >= ph.rowYs[i] && my < ph.rowYs[i] + ph.rowH) {
+                const int idx = ph.top + int(i);
+                return (idx >= 0 && idx < ph.total) ? idx : -1;
+            }
+        }
+        return -1;
+    }
     const float relY = my - ph.listY;
     if (relY < 0.f || relY >= float(ph.vis) * ph.rowH) return -1;
     const int idx = ph.top + int(relY / ph.rowH);
@@ -4030,7 +4281,7 @@ void tickMenuMouse() {
         activate(it);
     };
 
-    if (settings.layout == 1) {
+    if (settings.layout == 2) {
         if (rClick && hitTestPanel(g_hitClassic, mx, my)) { pop(); return; }
         const int idx = hitTestRow(g_hitClassic, mx, my);
         if (idx >= 0) {
@@ -4045,7 +4296,7 @@ void tickMenuMouse() {
         return;
     }
 
-    const bool inAny = hitTestPanel(g_hitLeft, mx, my) || (g_nav.size() >= 2 && hitTestPanel(g_hitRight, mx, my));
+    const bool inAny = hitTestPanel(g_hitLeft, mx, my) || hitTestPanel(g_hitRight, mx, my);
     if (rClick && inAny) { pop(); return; }
 
     if (g_nav.size() >= 2) {
@@ -4083,6 +4334,25 @@ void tickMenuMouse() {
                 if (mClick) { fL.sel = lIdx; kc::sfx::play(kc::sfx::Sound::Select, settings.uiSounds); favorites::toggleSelected(); return; }
                 if (lClick) runRowClick(fL, g_hitLeft, lIdx);
             }
+            return;
+        }
+        // Unified Studio live-preview click: clicking a previewed right-pane row enters that category and activates it
+        if (settings.layout == 0 && lClick) {
+            const int rIdx = hitTestRow(g_hitRight, mx, my);
+            if (rIdx >= 0) {
+                Frame& fL = g_nav[0];
+                Menu& mL = get(fL.menu);
+                if (fL.sel >= 0 && fL.sel < int(mL.items.size())) {
+                    activate(mL.items[size_t(fL.sel)]);
+                    if (g_nav.size() >= 2) {
+                        Frame& fR = g_nav.back();
+                        Menu& mR = get(fR.menu);
+                        if (rIdx < int(mR.items.size()) && runnable(mR.items[size_t(rIdx)])) {
+                            runRowClick(fR, g_hitRight, rIdx);
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -4099,12 +4369,13 @@ float drawHudValue(const Item& it, float right, float rowY, float rowH, float cy
     switch (it.type) {
     case Type::Toggle: {
         const bool on = it.b ? *it.b : false;
-        const float tw = PX(34.f), tht = PY(16.f), tx = right - tw, ty = cy - tht * 0.5f;
-        roundedRect(tx, ty, tw, tht, 4.f, on ? WithA(acc, 0x3A) : dg::TrackOff);
-        drawBorder1px(tx + PX(1.f), ty, tw - PX(2.f), tht, on ? WithA(acc, 0xD0) : 0xFFFFFF24);
-        const float kw = PX(11.f), kh = PY(10.f);
+        const float tw = PX(36.f), tht = PY(17.f), tx = right - tw, ty = cy - tht * 0.5f;
+        const uint32_t onCol = (settings.uiStyle == 3) ? acc : dg::ActiveGreen;
+        roundedRect(tx, ty, tw, tht, 6.f, on ? WithA(onCol, 0x45) : dg::TrackOff);
+        roundedBorder(tx, ty, tw, tht, 6.f, on ? WithA(onCol, 0xE8) : 0xFFFFFF26);
+        const float kw = PX(12.f), kh = PY(11.f);
         const float kx = on ? (tx + tw - kw - PX(3.f)) : (tx + PX(3.f));
-        roundedRect(kx, cy - kh * 0.5f, kw, kh, 3.f, on ? acc : dg::KnobOff);
+        roundedRect(kx, cy - kh * 0.5f, kw, kh, 4.f, on ? onCol : dg::KnobOff);
         end = tx - PX(10.f);
         break;
     }
@@ -4212,8 +4483,11 @@ void drawCompactFooterAndDesc(float x, float y, float w, const Item* cur) {
     y += PY(6.f);
     roundedRect(boxX, y, boxW, boxH, 6.f, dg::BgDesc);
     roundedBorder(boxX, y, boxW, boxH, 6.f, dg::DescBorder);
+    if (settings.uiStyle != 3) {
+        roundedRect(boxX + PX(2.f), y + PY(5.f), PX(2.5f), std::max(PY(8.f), boxH - PY(10.f)), 1.5f, WithA(dg::Accent, 0xC0));
+    }
     for (size_t i = 0; i < lines.size(); ++i)
-        text(lines[i], boxX + PX(9.f), y + PY(6.f) + lineH * (float(i) + 0.5f), descSize, dg::TextDim, 0);
+        text(lines[i], boxX + PX(10.f), y + PY(6.f) + lineH * (float(i) + 0.5f), descSize, dg::TextDim, 0);
     y += boxH + PY(6.f);
 
     if (settings.showHints) {
@@ -4274,9 +4548,11 @@ void drawClassicMenu() {
     const float ease = 1.f - (1.f - g_fade) * (1.f - g_fade);
     g_alpha = ease;
 
-    const float x = settings.x - (1.f - ease) * 0.015f;
     const float yTop = settings.y;
     const float w = PX(420.f);
+    const float x = (settings.menuSide == 1)
+        ? (1.f - settings.x - w + (1.f - ease) * 0.015f)
+        : (settings.x - (1.f - ease) * 0.015f);
     const float padX = PX(12.f);
     const float rowH = PY(32.f);
 
@@ -4296,6 +4572,11 @@ void drawClassicMenu() {
     const float totalH = headerH + statusH + subH + searchH + listH + descTotalH;
 
     roundedRect(x, yTop, w, totalH, 8.f, dg::BgPanel);
+    if (settings.uiStyle != 3) {
+        roundedRect(x + PX(1.f), yTop + PY(1.f), w - PX(2.f), headerH + statusH, 7.f, dg::BgHeader);
+        rect(x + PX(16.f), yTop + PY(1.f), std::max(0.f, w - PX(32.f)), PY(2.f), dg::Accent);
+        rect(x + PX(10.f), yTop + headerH + statusH + subH - PY(1.f), w - PX(20.f), PY(1.f), dg::Divider);
+    }
 
     float y = yTop;
     drawHudHeader(x, y, w, headerH, padX);
@@ -4378,6 +4659,526 @@ void drawClassicMenu() {
     }
     g_alpha = 1.f;
 }
+
+// =========================================================================================
+// UNIFIED STUDIO LAYOUT (100% original KastCity MIT grouped-card Settings-style window)
+// =========================================================================================
+uint32_t studioCatColor(const std::string& key) {
+    if (key == "Favorites") return 0xF59E0BFF;          // Warm Amber
+    if (key == "Search All") return 0x818CF8FF;         // Soft Indigo
+    if (key == "Player") return 0x7C6FF7FF;             // Royal Violet
+    if (key == "Vehicle") return 0x10B981FF;            // Emerald
+    if (key == "Weapons") return 0xF97316FF;            // Coral Orange
+    if (key == "World") return 0xF59E0BFF;              // Golden Amber
+    if (key == "Teleport") return 0x0EA5E9FF;           // Sky Blue
+    if (key == "Spawner") return 0x06B6D4FF;            // Cyan Teal
+    if (key == "NPC Inspector") return 0xC084FCFF;      // Orchid
+    if (key == "Mission") return 0x3B82F6FF;            // Cobalt Blue
+    if (key == "Visuals") return 0xF43F5EFF;            // Rose Pink
+    if (key == "Creator & Freecam") return 0xEC4899FF;  // Magenta
+    if (key == "Spooner") return 0xEAB308FF;            // Gold
+    if (key == "Sandbox Toys" || key == "Sandbox") return 0x14B8A6FF; // Teal
+    if (key == "Performans" || key == "Performance") return 0x22C55EFF; // Lime Green
+    if (key == "Settings") return 0x64748BFF;           // Slate
+    if (key == "Addons") return 0xA855F7FF;             // Purple
+    if (key.find("Phone") != std::string::npos || key.find("Telefon") != std::string::npos) return 0x38BDF8FF;
+    return dg::Accent;
+}
+
+void drawStudioBadge(float x, float y, float szPx, float rPx, const std::string& key, const std::string& label, bool active) {
+    const float bw = PX(szPx), bh = PY(szPx);
+    const uint32_t bgCol = studioCatColor(key);
+    roundedRect(x, y, bw, bh, rPx, active ? bgCol : WithA(bgCol, 0xE0));
+    // Subtle top sheen
+    roundedRect(x + PX(1.f), y + PY(1.f), bw - PX(2.f), bh * 0.42f, std::max(1.f, rPx - 1.f), 0xFFFFFF18);
+    int icon = catIconWhiteTex(key);
+    if (icon >= 0) {
+        const float pad = szPx * 0.20f;
+        const float iw = PX(szPx - pad * 2.f), ih = PY(szPx - pad * 2.f);
+        drawImage(icon, x + (bw - iw) * 0.5f, y + (bh - ih) * 0.5f, iw, ih, g_alpha);
+    } else if (!label.empty()) {
+        std::string init(1, char(std::toupper(static_cast<unsigned char>(label[0]))));
+        text(init, x + bw * 0.5f, y + bh * 0.5f, szPx >= 28.f ? 0.017f : 0.0125f, 0xFFFFFFFF, 1);
+    }
+}
+
+int studioGroupKind(const Item& it) {
+    if (it.type == Type::Link) return 0;
+    if (it.type == Type::Toggle || it.type == Type::Int || it.type == Type::Float || it.type == Type::List) return 1;
+    return 2;
+}
+
+float drawStudioValue(const Item& it, float right, float cy, bool sel) {
+    const uint32_t acc = dg::Accent;
+    float end = right;
+    if (it.badge == Badge::NA) {
+        const std::string na = i18n::tr("N/A");
+        badge(na.c_str(), right, cy, th::NA);
+        return right - std::max(PX(50.f), estW(na, th::TextSmall) + PX(16.f));
+    }
+    switch (it.type) {
+    case Type::Toggle: {
+        const bool on = it.b ? *it.b : false;
+        const float tw = PX(38.f), tht = PY(20.f);
+        const float tx = right - tw, ty = cy - tht * 0.5f;
+        const uint32_t onCol = (settings.uiStyle == 3) ? acc : dg::ActiveGreen;
+        roundedRect(tx, ty, tw, tht, 10.f, on ? onCol : 0x2D3345FF);
+        roundedBorder(tx, ty, tw, tht, 10.f, on ? WithA(onCol, 0xFF) : 0xFFFFFF18);
+        const float kr = 7.f;
+        const float kcx = on ? (tx + tw - PX(kr + 3.f)) : (tx + PX(kr + 3.f));
+        drawCircle(kcx, cy, kr, 0xFFFFFFFF);
+        end = tx - PX(10.f);
+        break;
+    }
+    case Type::Int:
+    case Type::Float: {
+        const float bw = PX(106.f), bx = right - bw, t = std::clamp(fraction(it), 0.f, 1.f);
+        const std::string val = valueText(it);
+        const float valW = estW(val, th::TextSmall);
+        const float barY = cy + PY(5.f), barH = PY(4.f);
+        text(val, right, cy - PY(6.f), th::TextSmall, sel ? dg::TextSel : dg::TextDim, 2);
+        roundedRect(bx, barY, bw, barH, 2.f, 0xFFFFFF20);
+        const float fillW = std::max(PX(3.f), bw * t);
+        roundedRect(bx, barY, fillW, barH, 2.f, sel ? acc : WithA(acc, 0xB8));
+        const float kd = 10.f;
+        const float thumbX = std::clamp(bx + bw * t - PX(kd * 0.5f), bx, bx + bw - PX(kd));
+        roundedRect(thumbX, barY + barH * 0.5f - PY(kd * 0.5f), PX(kd), PY(kd), 5.f, 0xFFFFFFFF);
+        end = std::min(bx, right - valW) - PX(10.f);
+        break;
+    }
+    case Type::List: {
+        const float bw = PX(132.f), bx = right - bw;
+        const uint32_t chev = sel ? acc : dg::TextMuted;
+        text("<", bx, cy, th::TextRow, chev, 0);
+        text(">", right, cy, th::TextRow, chev, 2);
+        text(fit(valueText(it), bw - PX(26.f), th::TextSmall), bx + bw * 0.5f, cy, th::TextSmall, sel ? dg::TextSel : dg::TextMain, 1);
+        end = bx - PX(8.f);
+        break;
+    }
+    case Type::Link: {
+        text(">", right, cy, 0.0155f, sel ? dg::TextSel : dg::TextMuted, 2);
+        end = right - PX(16.f);
+        std::string v = it.value ? it.value() : std::string();
+        if (v.empty() && it.target >= 0 && it.target < int(g_menus.size()) && !g_menus[size_t(it.target)].items.empty()) {
+            v = util::fmt("%zu", g_menus[size_t(it.target)].items.size());
+        }
+        if (!v.empty()) {
+            text(v, end, cy, th::TextSmall, dg::TextMuted, 2);
+            end -= estW(v, th::TextSmall) + PX(8.f);
+        }
+        break;
+    }
+    case Type::Action:
+    case Type::Info: {
+        std::string v = it.value ? it.value() : std::string();
+        if (!v.empty()) {
+            v = fit(v, PX(134.f), th::TextSmall);
+            text(v, right, cy, th::TextSmall, it.type == Type::Info ? dg::TextDim : dg::TextMuted, 2);
+            end = right - estW(v, th::TextSmall) - PX(8.f);
+        }
+        break;
+    }
+    }
+    if (it.badge == Badge::Exp) {
+        const std::string exp = i18n::tr("EXP");
+        badge(exp.c_str(), end, cy, th::Exp);
+        end -= std::max(PX(42.f), estW(exp, th::TextSmall) + PX(16.f));
+    }
+    return end;
+}
+
+float drawKeycapPill(float x, float cy, const char* keyTxt, const char* actTxt) {
+    const float sz = 0.0112f;
+    const float kw = estW(keyTxt, sz) + PX(12.f);
+    const float kh = PY(17.f);
+    roundedRect(x, cy - kh * 0.5f, kw, kh, 4.f, 0xFFFFFF18);
+    roundedBorder(x, cy - kh * 0.5f, kw, kh, 4.f, 0xFFFFFF26);
+    text(keyTxt, x + kw * 0.5f, cy, sz, dg::TextMain, 1);
+    float nx = x + kw + PX(5.f);
+    text(actTxt, nx, cy, sz, dg::TextMuted, 0);
+    return nx + estW(actTxt, sz) + PX(14.f);
+}
+
+void drawUnifiedStudio() {
+    if (g_nav.empty()) return;
+    const float ease = 1.f - (1.f - g_fade) * (1.f - g_fade);
+    g_alpha = ease;
+
+    const float yTop = settings.y;
+    const float wLeft = PX(228.f);
+    const float wRight = PX(432.f);
+    const float wWin = wLeft + wRight;
+    const float xWin = (settings.menuSide == 1)
+        ? (1.f - settings.x - wWin + (1.f - ease) * 0.014f)
+        : (settings.x - (1.f - ease) * 0.014f);
+    const float xRight = xWin + wLeft;
+
+    const bool rightActive = (g_nav.size() >= 2);
+    Frame& fLeft = g_nav[0];
+    Menu& mLeft = get(fLeft.menu);
+    const int nLeft = int(mLeft.items.size());
+    const int maxVisLeft = th::MaxVisible;
+    const int visLeft = std::min(nLeft, maxVisLeft);
+    clampScroll(fLeft, nLeft);
+    const Item* curL = (nLeft > 0 && fLeft.sel >= 0 && fLeft.sel < nLeft) ? &mLeft.items[size_t(fLeft.sel)] : nullptr;
+
+    // Determine right pane menu (active submenu OR live preview of highlighted left category)
+    int rightMenuId = -1;
+    bool isPreview = false;
+    if (rightActive) {
+        rightMenuId = g_nav.back().menu;
+    } else if (curL && curL->type == Type::Link && curL->target >= 0 && curL->target < int(g_menus.size())) {
+        rightMenuId = curL->target;
+        isPreview = true;
+        static int s_lastPreviewId = -1;
+        if (s_lastPreviewId != rightMenuId) {
+            s_lastPreviewId = rightMenuId;
+            if (g_menus[size_t(rightMenuId)].items.empty() && g_menus[size_t(rightMenuId)].rebuild) {
+                runRebuild(rightMenuId);
+            }
+        }
+    }
+
+    Menu* mRight = (rightMenuId >= 0 && rightMenuId < int(g_menus.size())) ? &get(rightMenuId) : nullptr;
+    const int nRight = mRight ? int(mRight->items.size()) : 0;
+    const bool liveSearch = rightActive && g_text.active && g_text.live;
+    const float rowHL = PY(31.f);
+    const float rowHR = PY(32.f);
+    const float cardGap = PY(8.f);
+
+    int rSel = -1;
+    if (rightActive && mRight && nRight > 0) {
+        g_nav.back().sel = std::clamp(g_nav.back().sel, 0, nRight - 1);
+        rSel = g_nav.back().sel;
+    }
+
+    // Bottom info card height (computed first so right-pane row count fits inside fixed totalH)
+    const Item* infoItem = (rightActive && mRight && rSel >= 0 && rSel < nRight) ? &mRight->items[size_t(rSel)] : curL;
+    std::string infoTitle = infoItem ? infoItem->label : (mRight ? i18n::tr(mRight->title) : std::string("KastCity"));
+    std::string infoSub;
+    if (!rightActive && mRight && nRight > 0) infoSub = util::fmt("%d se\xC3\xA7" "enek", nRight);
+    else if (rightActive && nRight > 0) infoSub = util::fmt("%d / %d", rSel + 1, nRight);
+
+    std::string infoDesc = infoItem ? infoItem->desc : i18n::tr("Nothing here yet.");
+    if (infoItem && tagsOn() && thisVersion(infoItem->newIn))
+        infoDesc = util::fmt(i18n::tr("New in %s.").c_str(), infoItem->newIn) + " " + infoDesc;
+    if (infoItem && infoItem->badge == Badge::Exp)
+        infoDesc += settings.experimental ? "  [" + i18n::tr("EXP") + "]" : "  [" + i18n::tr("EXP: locked") + "]";
+    if (jobs::busy()) infoDesc = i18n::tr("Working: ") + i18n::tr(jobs::current()) + "...  " + infoDesc;
+
+    const float descSz = 0.0128f, descLineH = descSz * 1.35f;
+    const float infoCardW = wRight - PX(28.f);
+    const std::vector<std::string> descLines = wrap(infoDesc, infoCardW - PX(24.f), descSz, 3);
+    const float infoCardH = PY(44.f) + descLineH * float(std::max<size_t>(descLines.size(), 1)) + PY(8.f);
+
+    // Lock unified window height to the left sidebar height so switching categories never jumps the window
+    const float leftHeaderH = PY(50.f);
+    const float leftNeedH = leftHeaderH + float(std::max(visLeft, 1)) * rowHL + PY(14.f);
+    const float rightHeaderH = PY(50.f);
+    const float searchH = liveSearch ? PY(34.f) : 0.f;
+    const float hintsH = settings.showHints ? PY(28.f) : PY(8.f);
+    const float totalH = leftNeedH;
+    const float availRightH = std::max(rowHR, totalH - rightHeaderH - searchH - PY(10.f) - PY(12.f) - infoCardH - hintsH - PY(6.f));
+
+    // Dynamically compute how many right-pane rows (including cardGap transitions) fit in availRightH
+    auto fitRightCount = [&](int startIdx) -> int {
+        if (!mRight || nRight <= 0 || startIdx >= nRight) return 0;
+        float used = 0.f;
+        int cnt = 0;
+        int prevKind = -1;
+        while (startIdx + cnt < nRight && cnt < th::MaxVisible) {
+            const int kind = studioGroupKind(mRight->items[size_t(startIdx + cnt)]);
+            const float add = rowHR + ((cnt > 0 && kind != prevKind) ? cardGap : 0.f);
+            if (cnt > 0 && used + add > availRightH + 0.0005f) break;
+            used += add;
+            prevKind = kind;
+            ++cnt;
+        }
+        return std::max(1, cnt);
+    };
+
+    int rTop = 0;
+    if (rightActive && mRight && nRight > 0) {
+        rTop = std::clamp(g_nav.back().top, 0, nRight - 1);
+        if (rSel < rTop) rTop = rSel;
+        while (rTop < rSel && rTop + fitRightCount(rTop) <= rSel) ++rTop;
+        while (rTop > 0 && (rTop - 1) + fitRightCount(rTop - 1) >= nRight) --rTop;
+        g_nav.back().top = rTop;
+    }
+    const int visRight = (mRight && nRight > 0) ? fitRightCount(rTop) : 0;
+
+    // Precompute grouped card layout for visible right-pane rows
+    struct CardSpan { int start; int count; float y; float h; };
+    std::vector<CardSpan> cards;
+    std::vector<float> rightRowYs;
+    float rightCardsH = rowHR;
+    if (mRight && visRight > 0) {
+        float curY = 0.f;
+        int i = 0;
+        while (i < visRight) {
+            const int idx0 = rTop + i;
+            if (idx0 < 0 || idx0 >= nRight) break;
+            const int kind = studioGroupKind(mRight->items[size_t(idx0)]);
+            int j = i + 1;
+            while (j < visRight && (rTop + j) < nRight && studioGroupKind(mRight->items[size_t(rTop + j)]) == kind) ++j;
+            const int cnt = j - i;
+            const float ch = float(cnt) * rowHR;
+            cards.push_back({i, cnt, curY, ch});
+            for (int k = 0; k < cnt; ++k) rightRowYs.push_back(curY + float(k) * rowHR);
+            curY += ch;
+            if (j < visRight) curY += cardGap;
+            i = j;
+        }
+        rightCardsH = std::max(rowHR, curY);
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // 1. UNIFIED OUTER WINDOW SHELL
+    // -----------------------------------------------------------------------------------------
+    // Seamless split shell: left sidebar rounds only left corners, right pane rounds only right corners (zero alpha overlap!)
+    roundedRectCorners(xWin, yTop, wLeft, totalH, 12.f, 0.f, 0.f, 12.f, dg::BgSidebar);
+    roundedRectCorners(xRight, yTop, wRight, totalH, 0.f, 12.f, 12.f, 0.f, dg::BgPanel);
+    // Crisp 1px vertical hairline divider
+    rect(xRight, yTop + PY(1.f), PX(1.f), totalH - PY(2.f), 0xFFFFFF14);
+
+    // -----------------------------------------------------------------------------------------
+    // 2. LEFT SIDEBAR (KastCity Logo + Colorful Rounded-Square Icon Badges)
+    // -----------------------------------------------------------------------------------------
+    const float padL = PX(12.f);
+    {
+        const float hcy = yTop + leftHeaderH * 0.5f;
+        // Brand "K" rounded-square emblem
+        const float emSz = 26.f;
+        roundedRect(xWin + padL, hcy - PY(emSz * 0.5f), PX(emSz), PY(emSz), 7.f, dg::Accent);
+        roundedRect(xWin + padL + PX(1.f), hcy - PY(emSz * 0.5f) + PY(1.f), PX(emSz - 2.f), PY(emSz * 0.42f), 6.f, 0xFFFFFF24);
+        text("K", xWin + padL + PX(emSz * 0.5f), hcy, 0.0175f, 0xFFFFFFFF, 1);
+        text("KASTCITY", xWin + padL + PX(emSz + 9.f), hcy - PY(2.f), 0.0205f, dg::TextSel, 0);
+        text("v" KASTCITY_VERSION_STRING, xWin + wLeft - padL, hcy, 0.0110f, dg::TextMuted, 2);
+        rect(xWin + padL, yTop + leftHeaderH - PY(1.f), wLeft - padL * 2.f, PY(1.f), 0xFFFFFF12);
+    }
+
+    const float listYL = yTop + leftHeaderH + PY(6.f);
+    g_hitClassic.valid = false;
+    g_hitLeft = {true, xWin, yTop, wLeft, totalH, listYL, rowHL, visLeft, fLeft.top, nLeft, {}};
+
+    if (nLeft == 0) {
+        text(i18n::tr("(empty)"), xWin + wLeft * 0.5f, listYL + rowHL * 0.5f, th::TextRow, dg::TextMuted, 1);
+    } else {
+        const float hlLC = std::clamp(g_hlLeft, 0.f, float(std::max(0, visLeft - 1)));
+        const float hy = listYL + hlLC * rowHL + PY(1.5f);
+        const float pillX = xWin + PX(8.f), pillW = wLeft - PX(16.f), pillH = rowHL - PY(3.f);
+        roundedRect(pillX, hy, pillW, pillH, 8.f, rightActive ? WithA(dg::Accent, 0x1E) : WithA(dg::Accent, 0x34));
+        roundedRect(pillX + PX(2.f), hy + PY(6.f), PX(3.f), std::max(PY(6.f), pillH - PY(12.f)), 1.5f, rightActive ? WithA(dg::Accent, 0x80) : dg::Accent);
+
+        const float rightL = xWin + wLeft - PX(12.f) - (nLeft > maxVisLeft ? PX(5.f) : 0.f);
+        for (int i = 0; i < visLeft; ++i) {
+            const int idx = fLeft.top + i;
+            if (idx < 0 || idx >= nLeft) break;
+            const Item& it = mLeft.items[size_t(idx)];
+            const bool sel = (idx == fLeft.sel);
+            const float rowY = listYL + float(i) * rowHL;
+            const float cy = rowY + rowHL * 0.5f;
+            const float bx = xWin + PX(16.f);
+            drawStudioBadge(bx, cy - PY(11.f), 22.f, 6.f, it.key, it.label, sel);
+            const float tx = bx + PX(30.f);
+            float end = rightL;
+            const bool linkTarget = it.type == Type::Link && it.target >= 0 && it.target < int(g_menus.size());
+            const bool dot = linkTarget && tagsOn() && (pageIsNew(it.target) || pageHasNewInside(it.target));
+            const float tagW = dot ? PX(9.f) : 0.f;
+            const float rowSz = fitFontSize(it.label, std::max(PX(40.f), end - tx - tagW), 0.0150f, 0.84f);
+            const std::string shown = fit(it.label, end - tx - tagW, rowSz);
+            text(shown, tx, cy, rowSz, sel ? dg::TextSel : dg::TextMain, 0);
+            if (dot) roundedRect(tx + estW(shown, rowSz) + PX(5.f), cy - PY(2.5f), PX(5.f), PY(5.f), 2.5f, dg::Accent);
+        }
+        if (nLeft > maxVisLeft) {
+            const float sx = xWin + wLeft - PX(5.f), sy = listYL + PY(4.f), sH = float(visLeft) * rowHL - PY(8.f);
+            const float thumbH = std::max(PY(18.f), sH * float(visLeft) / float(nLeft));
+            const float thumbY = sy + (sH - thumbH) * float(fLeft.top) / float(std::max(1, nLeft - visLeft));
+            roundedRect(sx, sy, PX(2.5f), sH, 1.2f, 0xFFFFFF12);
+            roundedRect(sx, thumbY, PX(2.5f), thumbH, 1.2f, WithA(dg::Accent, 0xB8));
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // 3. RIGHT CONTENT PANE (Large Title + Grouped Cards + Bottom Summary Card + Keycap Hints)
+    // -----------------------------------------------------------------------------------------
+    const float padR = PX(14.f);
+    {
+        const float hcy = yTop + rightHeaderH * 0.5f;
+        std::string titleStr = mRight ? i18n::tr(mRight->title) : (curL ? curL->label : std::string("KastCity"));
+        if (g_nav.size() > 2) titleStr = subBreadcrumb(wRight - padR * 2.f - PX(135.f));
+        if (mRight && !mRight->filter.empty()) titleStr += " [" + mRight->filter + "]";
+        const float titleSz = (g_nav.size() > 2) ? 0.0145f : 0.0225f;
+        text(fit(titleStr, wRight - padR * 2.f - PX(132.f), titleSz), xRight + padR, hcy, titleSz, dg::TextSel, 0);
+
+        // Compact live telemetry pill on top-right
+        const int hpPct = std::clamp((g_hudTel.health * 100) / std::max(1, g_hudTel.maxHealth), 0, 100);
+        std::string telTxt = g_hudTel.inVehicle
+            ? util::fmt("HP %d%% \xE2\x80\xA2 %d KM/H", hpPct, g_hudTel.speedKmh)
+            : util::fmt("HP %d%% \xE2\x80\xA2 %02d:%02d", hpPct, g_hudTel.clockHour, g_hudTel.clockMinute);
+        const float telSz = 0.0110f;
+        const float telW = estW(telTxt, telSz) + PX(16.f);
+        const float telH = PY(20.f);
+        const float telX = xRight + wRight - padR - telW;
+        roundedRect(telX, hcy - telH * 0.5f, telW, telH, 6.f, 0xFFFFFF0E);
+        roundedBorder(telX, hcy - telH * 0.5f, telW, telH, 6.f, 0xFFFFFF18);
+        text(telTxt, telX + telW * 0.5f, hcy, telSz, dg::TextDim, 1);
+
+        rect(xRight + padR, yTop + rightHeaderH - PY(1.f), wRight - padR * 2.f, PY(1.f), 0xFFFFFF12);
+    }
+
+    float yR = yTop + rightHeaderH + PY(10.f);
+    if (liveSearch) {
+        drawLiveSearchBox(xRight + padR, yR, wRight - padR * 2.f, PY(28.f));
+        yR += searchH;
+    }
+
+    const bool scrollR = (mRight && nRight > visRight);
+    const float cardX = xRight + padR;
+    const float cardW = wRight - padR * 2.f - (scrollR ? PX(8.f) : 0.f);
+
+    std::vector<float> absRowYs;
+    absRowYs.reserve(rightRowYs.size());
+    for (float ry : rightRowYs) absRowYs.push_back(yR + ry);
+    g_hitRight = {mRight != nullptr, cardX, yTop, wRight - padR, totalH, yR, rowHR, visRight, rTop, nRight, std::move(absRowYs)};
+
+    if (!mRight && curL && curL->type == Type::Action) {
+        // Direct action selected in left sidebar (e.g. 2D Telefon): draw a sleek action card instead of "(boş)"
+        const std::vector<std::string> actDesc = wrap(curL->desc, cardW - PX(28.f), 0.0138f, 4);
+        const float actLineH = 0.0138f * 1.40f;
+        const float actH = PY(74.f) + actLineH * float(std::max<size_t>(actDesc.size(), 1)) + PY(18.f);
+        roundedRect(cardX, yR, cardW, actH, 10.f, dg::BgCard);
+        roundedBorder(cardX, yR, cardW, actH, 10.f, dg::CardBorder);
+        drawStudioBadge(cardX + PX(14.f), yR + PY(14.f), 36.f, 9.f, curL->key, curL->label, true);
+        const float ax = cardX + PX(62.f);
+        text(fit(curL->label, cardW - PX(76.f), 0.0175f), ax, yR + PY(24.f), 0.0175f, dg::TextSel, 0);
+        const std::string promptTxt = g_usingPad ? "A\xC3\xA7mak i\xC3\xA7in A'ya bas\xC4\xB1n" : "A\xC3\xA7mak i\xC3\xA7in Enter'a bas\xC4\xB1n";
+        const float pillSz = 0.0120f;
+        const float pillW = estW(promptTxt, pillSz) + PX(16.f);
+        const float pillH = PY(20.f);
+        roundedRect(ax, yR + PY(37.f), pillW, pillH, 6.f, WithA(dg::Accent, 0x2A));
+        roundedBorder(ax, yR + PY(37.f), pillW, pillH, 6.f, WithA(dg::Accent, 0x70));
+        text(promptTxt, ax + pillW * 0.5f, yR + PY(37.f) + pillH * 0.5f, pillSz, dg::TextSel, 1);
+        rect(cardX + PX(14.f), yR + PY(66.f), cardW - PX(28.f), PY(1.f), dg::RowDiv);
+        for (size_t i = 0; i < actDesc.size(); ++i) {
+            text(actDesc[i], cardX + PX(14.f), yR + PY(76.f) + actLineH * (float(i) + 0.5f), 0.0138f, dg::TextDim, 0);
+        }
+    } else if (!mRight || nRight == 0) {
+        roundedRect(cardX, yR, cardW, rowHR * 1.4f, 10.f, dg::BgCard);
+        roundedBorder(cardX, yR, cardW, rowHR * 1.4f, 10.f, dg::CardBorder);
+        const std::string emptyMsg = (mRight && !mRight->filter.empty()) ? i18n::tr("(no matches)") : i18n::tr("(empty)");
+        text(emptyMsg, cardX + cardW * 0.5f, yR + rowHR * 0.7f, th::TextRow, dg::TextMuted, 1);
+    } else {
+        const float prevAlpha = g_alpha;
+        if (isPreview) g_alpha = ease * 0.90f;
+
+        // Draw each grouped rounded card background & row hairlines
+        for (const CardSpan& cs : cards) {
+            const float cy0 = yR + cs.y;
+            roundedRect(cardX, cy0, cardW, cs.h, 10.f, dg::BgCard);
+            roundedBorder(cardX, cy0, cardW, cs.h, 10.f, dg::CardBorder);
+            for (int k = 1; k < cs.count; ++k) {
+                rect(cardX + PX(14.f), cy0 + float(k) * rowHR, cardW - PX(28.f), PY(1.f), dg::RowDiv);
+            }
+        }
+
+        // Active row highlight inside its card (when right pane has focus)
+        if (rightActive && rSel >= rTop && rSel < rTop + visRight) {
+            const int visIdx = rSel - rTop;
+            if (visIdx >= 0 && visIdx < int(rightRowYs.size())) {
+                const float hy = yR + rightRowYs[size_t(visIdx)] + PY(2.f);
+                roundedRect(cardX + PX(4.f), hy, cardW - PX(8.f), rowHR - PY(4.f), 7.f, WithA(dg::Accent, 0x30));
+            }
+        }
+
+        // Draw rows
+        const float rowPadX = PX(14.f);
+        for (int i = 0; i < visRight; ++i) {
+            const int idx = rTop + i;
+            if (idx < 0 || idx >= nRight || i >= int(rightRowYs.size())) break;
+            const Item& it = mRight->items[size_t(idx)];
+            const bool sel = (rightActive && idx == rSel);
+            const float rowY = yR + rightRowYs[size_t(i)];
+            const float cy = rowY + rowHR * 0.5f;
+            const float lx = cardX + rowPadX;
+            const float rx = cardX + cardW - rowPadX;
+            const float end = drawStudioValue(it, rx, cy, sel);
+
+            uint32_t col = it.badge == Badge::NA ? dg::TextMuted : sel ? dg::TextSel : dg::TextMain;
+            if (it.type == Type::Info && !sel) col = dg::TextDim;
+
+            const bool linkTarget = it.type == Type::Link && it.target >= 0 && it.target < int(g_menus.size());
+            const bool pill = rowIsNew(rightMenuId, it) || (linkTarget && pageIsNew(it.target));
+            const bool dot = !pill && linkTarget && tagsOn() && pageHasNewInside(it.target);
+            const std::string newTxt = pill ? i18n::tr("NEW") : std::string();
+            const float tagW = pill ? estW(newTxt, th::TextSmall) + PX(16.f) : dot ? PX(10.f) : 0.f;
+            const float rowSz = fitFontSize(it.label, std::max(PX(40.f), end - lx - tagW), 0.0155f, 0.84f);
+            const std::string shown = fit(it.label, end - lx - tagW, rowSz);
+            text(shown, lx, cy, rowSz, col, 0);
+            const float after = lx + estW(shown, rowSz) + PX(6.f);
+            if (pill) badge(newTxt.c_str(), after + estW(newTxt, th::TextSmall) + PX(10.f), cy, dg::Accent, sel ? dg::TextSel : 0);
+            else if (dot) roundedRect(after, cy - PY(2.5f), PX(5.f), PY(5.f), 2.5f, dg::Accent);
+        }
+
+        if (scrollR) {
+            const float sx = xRight + wRight - PX(8.f), sy = yR + PY(4.f), sH = std::max(PY(24.f), rightCardsH - PY(8.f));
+            const float thumbH = std::max(PY(20.f), sH * float(visRight) / float(nRight));
+            const float thumbY = sy + (sH - thumbH) * float(rTop) / float(std::max(1, nRight - visRight));
+            roundedRect(sx, sy, PX(3.f), sH, 1.5f, 0xFFFFFF14);
+            roundedRect(sx, thumbY, PX(3.f), thumbH, 1.5f, WithA(dg::Accent, 0xC8));
+        }
+        g_alpha = prevAlpha;
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // 4. BOTTOM SUMMARY CARD & KEYCAP HINTS
+    // -----------------------------------------------------------------------------------------
+    const float infoY = yTop + totalH - hintsH - infoCardH - PY(6.f);
+    roundedRect(cardX, infoY, infoCardW, infoCardH, 10.f, dg::BgCard);
+    roundedBorder(cardX, infoY, infoCardW, infoCardH, 10.f, dg::CardBorder);
+
+    const std::string badgeKey = curL ? curL->key : std::string("Settings");
+    const std::string badgeLbl = curL ? curL->label : std::string("K");
+    drawStudioBadge(cardX + PX(12.f), infoY + PY(10.f), 32.f, 8.f, badgeKey, badgeLbl, true);
+
+    const float itx = cardX + PX(54.f);
+    const float itMaxW = infoCardW - PX(66.f);
+    text(fit(infoTitle, itMaxW, 0.0155f), itx, infoY + PY(18.f), 0.0155f, dg::TextSel, 0);
+    if (!infoSub.empty()) {
+        text(infoSub, itx, infoY + PY(33.f), 0.0118f, dg::TextMuted, 0);
+    }
+    for (size_t i = 0; i < descLines.size(); ++i) {
+        text(descLines[i], cardX + PX(12.f), infoY + PY(48.f) + descLineH * (float(i) + 0.5f), descSz, dg::TextDim, 0);
+    }
+
+    if (settings.showHints) {
+        const float hcy = yTop + totalH - hintsH * 0.5f - PY(2.f);
+        float kx = cardX + PX(2.f);
+        if (g_usingPad) {
+            kx = drawKeycapPill(kx, hcy, "A", "Se\xC3\xA7");
+            kx = drawKeycapPill(kx, hcy, "B", "Geri");
+            drawKeycapPill(kx, hcy, "D-Pad", "Gezin");
+        } else {
+            kx = drawKeycapPill(kx, hcy, "Enter", "Se\xC3\xA7");
+            kx = drawKeycapPill(kx, hcy, "Backspace", "Geri");
+            drawKeycapPill(kx, hcy, "\xE2\x86\x90/\xE2\x86\x92", "Ayarla");
+        }
+    }
+
+    // Outer unified border
+    roundedBorder(xWin, yTop, wWin, totalH, 12.f, dg::Border);
+
+    // Preview card (e.g. TTPF vehicle photo) to the right of the unified window
+    if (rightActive && mRight && !(g_text.active && !g_text.live)) {
+        drawCard(*mRight, g_nav.back(), xWin, wWin, yTop);
+    }
+
+    // Modal text entry overlay
+    if (g_text.active && !g_text.live) {
+        drawModalTextBox(xRight, wRight, yTop);
+    }
+    g_alpha = 1.f;
+}
 }  // namespace
 
 void drawMenu() {
@@ -4385,20 +5186,27 @@ void drawMenu() {
     ensureTheme();
     watchTheme();
     dg::syncFromTheme();
-    if (settings.layout == 1) { drawClassicMenu(); return; }
+    if (settings.layout == 2) { drawClassicMenu(); return; }
+    if (settings.layout == 0) { drawUnifiedStudio(); return; }
     const float ease = 1.f - (1.f - g_fade) * (1.f - g_fade);
 
     // -----------------------------------------------------------------------------------------
-    // 1. LEFT MAIN PANEL (Master HUD with KastCity category icons)
+    // 1. LEFT FLOATING STUDIO PANEL (Unified Studio visual language, independent floating panel)
     // -----------------------------------------------------------------------------------------
-    const float xLeft = settings.x - (1.f - ease) * 0.015f;
     const float yTop = settings.y;
-    const float wLeft = PX(315.f);
-    const float padX = PX(12.f);
-    const float rowH = PY(32.f);
+    const float wLeft = PX(260.f);
+    const float wRight = PX(432.f);
+    const float panelGap = PX(10.f);
+    const float xLeft = (settings.menuSide == 1)
+        ? (1.f - settings.x - wLeft + (1.f - ease) * 0.014f)
+        : (settings.x - (1.f - ease) * 0.014f);
+    const float padL = PX(12.f);
+    const float rowHL = PY(31.f);
+    const float rowHR = PY(32.f);
+    const float cardGap = PY(8.f);
 
     const bool rightOpen = (g_nav.size() >= 2);
-    g_alpha = ease * (rightOpen ? 0.65f : 1.0f);
+    g_alpha = ease * (rightOpen ? dg::LeftDimAlpha : 1.0f);
 
     Frame& fLeft = g_nav[0];
     Menu& mLeft = get(fLeft.menu);
@@ -4408,49 +5216,58 @@ void drawMenu() {
     clampScroll(fLeft, nLeft);
 
     const Item* curL = (nLeft > 0 && fLeft.sel >= 0 && fLeft.sel < nLeft) ? &mLeft.items[size_t(fLeft.sel)] : nullptr;
-    const float headerH = PY(42.f), statusH = PY(24.f), subH = PY(24.f), listHL = float(std::max(visLeft, 1)) * rowH;
-    const float descFootHL = rightOpen ? PY(8.f) : (PY(12.f) + descBoxHeight(wLeft, curL) + (settings.showHints ? PY(26.f) : 0.f));
-    const float totalHL = headerH + statusH + subH + listHL + descFootHL;
+    const float leftHeaderH = PY(50.f);
+    const float listHL = float(std::max(visLeft, 1)) * rowHL;
+    const float descSz = 0.0124f, descLineH = descSz * 1.35f;
+    const float hintsH = settings.showHints ? PY(28.f) : PY(8.f);
 
-    roundedRect(xLeft, yTop, wLeft, totalHL, 8.f, dg::BgPanel);
+    std::string leftDesc = curL ? curL->desc : i18n::tr("Nothing here yet.");
+    if (curL && tagsOn() && thisVersion(curL->newIn))
+        leftDesc = util::fmt(i18n::tr("New in %s.").c_str(), curL->newIn) + " " + leftDesc;
+    const float leftCardW = wLeft - padL * 2.f;
+    const std::vector<std::string> leftDescLines = wrap(leftDesc, leftCardW - PX(20.f), descSz, 3);
+    const float leftInfoH = PY(12.f) + descLineH * float(std::max<size_t>(leftDescLines.size(), 1)) + PY(10.f);
+    const float leftBaseH = leftHeaderH + PY(6.f) + listHL + PY(12.f);
+    const float totalHL = rightOpen ? leftBaseH : (leftBaseH + leftInfoH + hintsH + PY(4.f));
 
-    float yL = yTop;
-    drawHudHeader(xLeft, yL, wLeft, headerH, padX);
-    yL += headerH;
-    drawLiveStatusStrip(xLeft, yL, wLeft, statusH, padX);
-    yL += statusH;
+    roundedRect(xLeft, yTop, wLeft, totalHL, 12.f, dg::BgSidebar);
+    {
+        const float hcy = yTop + leftHeaderH * 0.5f;
+        const float emSz = 26.f;
+        roundedRect(xLeft + padL, hcy - PY(emSz * 0.5f), PX(emSz), PY(emSz), 7.f, dg::Accent);
+        roundedRect(xLeft + padL + PX(1.f), hcy - PY(emSz * 0.5f) + PY(1.f), PX(emSz - 2.f), PY(emSz * 0.42f), 6.f, 0xFFFFFF24);
+        text("K", xLeft + padL + PX(emSz * 0.5f), hcy, 0.0175f, 0xFFFFFFFF, 1);
+        text("KASTCITY", xLeft + padL + PX(emSz + 9.f), hcy - PY(2.f), 0.0205f, dg::TextSel, 0);
+        text("v" KASTCITY_VERSION_STRING, xLeft + wLeft - padL, hcy, 0.0110f, dg::TextMuted, 2);
+        rect(xLeft + padL, yTop + leftHeaderH - PY(1.f), wLeft - padL * 2.f, PY(1.f), 0xFFFFFF12);
+    }
 
-    const std::string leftHeading = (fLeft.menu == 0) ? i18n::tr("MAIN MENU") : i18n::tr(mLeft.title);
-    const std::string mainSub = util::fmt("%s [%d/%d]", upperHud(leftHeading).c_str(), nLeft > 0 ? fLeft.sel + 1 : 0, nLeft);
-    text(fit(mainSub, wLeft - padX * 2.f, th::TextSmall), xLeft + padX, yL + subH * 0.5f, th::TextSmall, dg::TextDim, 0);
-    yL += subH;
-
+    const float listYL = yTop + leftHeaderH + PY(6.f);
     g_hitClassic.valid = false;
-    g_hitLeft = {true, xLeft, yTop, wLeft, totalHL, yL, rowH, visLeft, fLeft.top, nLeft};
+    g_hitLeft = {true, xLeft, yTop, wLeft, totalHL, listYL, rowHL, visLeft, fLeft.top, nLeft, {}};
     g_hitRight.valid = false;
+
     if (nLeft == 0) {
-        text(i18n::tr("(empty)"), xLeft + wLeft * 0.5f, yL + rowH * 0.5f, th::TextRow, dg::TextMuted, 1);
+        text(i18n::tr("(empty)"), xLeft + wLeft * 0.5f, listYL + rowHL * 0.5f, th::TextRow, dg::TextMuted, 1);
     } else {
         const float hlLC = std::clamp(g_hlLeft, 0.f, float(std::max(0, visLeft - 1)));
-        const float hy = yL + hlLC * rowH + PY(1.5f);
-        drawSelectionCapsule(xLeft + PX(8.f), hy, wLeft - PX(16.f), rowH - PY(3.f), dg::Accent);
+        const float hy = listYL + hlLC * rowHL + PY(1.5f);
+        const float pillX = xLeft + PX(8.f), pillW = wLeft - PX(16.f), pillH = rowHL - PY(3.f);
+        roundedRect(pillX, hy, pillW, pillH, 8.f, rightOpen ? WithA(dg::Accent, 0x1E) : WithA(dg::Accent, 0x34));
+        roundedRect(pillX + PX(2.f), hy + PY(6.f), PX(3.f), std::max(PY(6.f), pillH - PY(12.f)), 1.5f, rightOpen ? WithA(dg::Accent, 0x80) : dg::Accent);
 
-        const float rightL = xLeft + wLeft - padX - (nLeft > maxVisLeft ? PX(6.f) : 0.f);
+        const float rightL = xLeft + wLeft - PX(12.f) - (nLeft > maxVisLeft ? PX(5.f) : 0.f);
         for (int i = 0; i < visLeft; ++i) {
             const int idx = fLeft.top + i;
             if (idx < 0 || idx >= nLeft) break;
             const Item& it = mLeft.items[size_t(idx)];
             const bool sel = (idx == fLeft.sel);
-            const float rowY = yL + float(i) * rowH;
-            const float cy = rowY + rowH * 0.5f;
-            float lx = xLeft + padX + PX(4.f);
+            const float rowY = listYL + float(i) * rowHL;
+            const float cy = rowY + rowHL * 0.5f;
+            const float bx = xLeft + PX(16.f);
+            drawStudioBadge(bx, cy - PY(11.f), 22.f, 6.f, it.key, it.label, sel);
+            const float tx = bx + PX(30.f);
             float end = rightL;
-            int icon = catIconTex(it.key, sel);
-            if (icon >= 0) {
-                const float iw = PX(16.f), ih = PY(16.f);
-                drawImage(icon, lx, cy - ih * 0.5f, iw, ih, g_alpha);
-                lx += iw + PX(8.f);
-            }
             if (it.badge == Badge::Exp) {
                 const std::string exp = i18n::tr("EXP");
                 badge(exp.c_str(), end, cy, th::Exp);
@@ -4458,82 +5275,210 @@ void drawMenu() {
             }
             const bool linkTarget = it.type == Type::Link && it.target >= 0 && it.target < int(g_menus.size());
             const bool dot = linkTarget && tagsOn() && (pageIsNew(it.target) || pageHasNewInside(it.target));
-            const float tagW = dot ? PX(10.f) : 0.f;
-            const float rowSz = fitFontSize(it.label, std::max(PX(40.f), end - lx - tagW), 0.0160f, 0.84f);
-            const std::string shown = fit(it.label, end - lx - tagW, rowSz);
-            text(shown, lx, cy, rowSz, sel ? dg::TextSel : dg::TextMain, 0);
-            if (dot) rect(lx + estW(shown, rowSz) + PX(6.f), cy - PY(2.5f), PX(5.f), PY(5.f), dg::Accent);
+            const float tagW = dot ? PX(9.f) : 0.f;
+            const float rowSz = fitFontSize(it.label, std::max(PX(40.f), end - tx - tagW), 0.0150f, 0.84f);
+            const std::string shown = fit(it.label, end - tx - tagW, rowSz);
+            text(shown, tx, cy, rowSz, sel ? dg::TextSel : dg::TextMain, 0);
+            if (dot) roundedRect(tx + estW(shown, rowSz) + PX(5.f), cy - PY(2.5f), PX(5.f), PY(5.f), 2.5f, dg::Accent);
         }
         if (nLeft > maxVisLeft) {
-            const float tx = xLeft + wLeft - PX(6.f), ty = yL + PY(4.f), tH = listHL - PY(8.f);
-            const float thumbH = std::max(PY(16.f), tH * float(visLeft) / float(nLeft));
-            const float thumbY = ty + (tH - thumbH) * float(fLeft.top) / float(std::max(1, nLeft - visLeft));
-            rect(tx, ty, PX(2.f), tH, 0xFFFFFF18);
-            rect(tx, thumbY, PX(2.f), thumbH, dg::Accent);
+            const float sx = xLeft + wLeft - PX(5.f), sy = listYL + PY(4.f), sH = listHL - PY(8.f);
+            const float thumbH = std::max(PY(18.f), sH * float(visLeft) / float(nLeft));
+            const float thumbY = sy + (sH - thumbH) * float(fLeft.top) / float(std::max(1, nLeft - visLeft));
+            roundedRect(sx, sy, PX(2.5f), sH, 1.2f, 0xFFFFFF12);
+            roundedRect(sx, thumbY, PX(2.5f), thumbH, 1.2f, WithA(dg::Accent, 0xB8));
         }
     }
-    yL += listHL;
 
     if (!rightOpen) {
-        drawCompactFooterAndDesc(xLeft, yL, wLeft, curL);
+        const float infoYL = yTop + totalHL - hintsH - leftInfoH - PY(4.f);
+        roundedRect(xLeft + padL, infoYL, leftCardW, leftInfoH, 10.f, dg::BgCard);
+        roundedBorder(xLeft + padL, infoYL, leftCardW, leftInfoH, 10.f, dg::CardBorder);
+        for (size_t i = 0; i < leftDescLines.size(); ++i) {
+            text(leftDescLines[i], xLeft + padL + PX(10.f), infoYL + PY(10.f) + descLineH * (float(i) + 0.5f), descSz, dg::TextDim, 0);
+        }
+        if (settings.showHints) {
+            const float hcy = yTop + totalHL - hintsH * 0.5f - PY(2.f);
+            float kx = xLeft + padL + PX(2.f);
+            if (g_usingPad) {
+                kx = drawKeycapPill(kx, hcy, "A", "Se\xC3\xA7");
+                drawKeycapPill(kx, hcy, "B", "Kapat");
+            } else {
+                kx = drawKeycapPill(kx, hcy, "Enter", "Se\xC3\xA7");
+                drawKeycapPill(kx, hcy, "Backspace", "Kapat");
+            }
+        }
     }
-    roundedBorder(xLeft, yTop, wLeft, totalHL, 8.f, dg::Border);
+    roundedBorder(xLeft, yTop, wLeft, totalHL, 12.f, dg::Border);
 
     // -----------------------------------------------------------------------------------------
+    // 2. RIGHT FLOATING STUDIO SUBMENU PANEL (Opens beside left panel with Unified Studio UI)
     // -----------------------------------------------------------------------------------------
     if (rightOpen) {
         const float subEase = 1.f - (1.f - g_subSlide) * (1.f - g_subSlide) * (1.f - g_subSlide);
         g_alpha = ease * (0.25f + 0.75f * subEase);
-        const float xRight = xLeft + wLeft + PX(10.f) + (1.f - subEase) * PX(16.f);
-        const float wRight = PX(440.f);
+        const float xRight = (settings.menuSide == 1)
+            ? (xLeft - wRight - panelGap - (1.f - subEase) * PX(16.f))
+            : (xLeft + wLeft + panelGap + (1.f - subEase) * PX(16.f));
 
         Frame& fRight = g_nav.back();
         Menu& mRight = get(fRight.menu);
         const int nRight = int(mRight.items.size());
-        const int maxVisRight = th::MaxVisible;
-        const int visRight = std::min(nRight, maxVisRight);
-        clampScroll(fRight, nRight);
-
         const bool liveSearch = g_text.active && g_text.live;
-        const Item* curR = (nRight > 0 && fRight.sel >= 0 && fRight.sel < nRight) ? &mRight.items[size_t(fRight.sel)] : nullptr;
-        const float subHeaderH = PY(36.f), searchH = liveSearch ? PY(32.f) : 0.f;
-        const float listHR = float(std::max(visRight, 1)) * rowH;
-        const float descFootHR = PY(12.f) + descBoxHeight(wRight, curR) + (settings.showHints ? PY(26.f) : 0.f);
-        const float totalHR = subHeaderH + searchH + listHR + descFootHR;
+        const float rightHeaderH = PY(50.f);
+        const float searchH = liveSearch ? PY(34.f) : 0.f;
+        const float padR = PX(14.f);
 
-        roundedRect(xRight, yTop, wRight, totalHR, 8.f, dg::BgPanel);
+        int rSel = -1;
+        if (nRight > 0) {
+            fRight.sel = std::clamp(fRight.sel, 0, nRight - 1);
+            rSel = fRight.sel;
+        }
+        const Item* curR = (nRight > 0 && rSel >= 0 && rSel < nRight) ? &mRight.items[size_t(rSel)] : nullptr;
 
-        float yR = yTop;
-        std::string subTitle = util::fmt("%s [%d/%d]", upperHud(i18n::tr(mRight.title)).c_str(), nRight > 0 ? fRight.sel + 1 : 0, nRight);
-        if (g_nav.size() > 2) subTitle = subBreadcrumb(wRight - padX * 2.f - PX(64.f)) + util::fmt(" [%d/%d]", nRight > 0 ? fRight.sel + 1 : 0, nRight);
-        if (!mRight.filter.empty()) subTitle += " [" + mRight.filter + "]";
-        text(fit(subTitle, wRight - padX * 2.f, th::TextSmall), xRight + padX, yR + subHeaderH * 0.5f, th::TextSmall, dg::TextDim, 0);
-        yR += subHeaderH;
+        std::string infoTitle = curR ? curR->label : i18n::tr(mRight.title);
+        std::string infoSub = (nRight > 0) ? util::fmt("%d / %d", rSel + 1, nRight) : std::string();
+        std::string infoDesc = curR ? curR->desc : i18n::tr("Nothing here yet.");
+        if (curR && tagsOn() && thisVersion(curR->newIn))
+            infoDesc = util::fmt(i18n::tr("New in %s.").c_str(), curR->newIn) + " " + infoDesc;
+        if (curR && curR->badge == Badge::Exp)
+            infoDesc += settings.experimental ? "  [" + i18n::tr("EXP") + "]" : "  [" + i18n::tr("EXP: locked") + "]";
+        if (jobs::busy()) infoDesc = i18n::tr("Working: ") + i18n::tr(jobs::current()) + "...  " + infoDesc;
 
+        const float rDescSz = 0.0128f, rDescLineH = rDescSz * 1.35f;
+        const float infoCardW = wRight - padR * 2.f;
+        const std::vector<std::string> rDescLines = wrap(infoDesc, infoCardW - PX(24.f), rDescSz, 3);
+        const float infoCardH = PY(44.f) + rDescLineH * float(std::max<size_t>(rDescLines.size(), 1)) + PY(8.f);
+
+        // Keep right floating panel matched to left panel height so layout stays balanced
+        const float totalHR = leftBaseH;
+        const float availRightH = std::max(rowHR, totalHR - rightHeaderH - searchH - PY(10.f) - PY(12.f) - infoCardH - hintsH - PY(6.f));
+
+        auto fitRightCount = [&](int startIdx) -> int {
+            if (nRight <= 0 || startIdx >= nRight) return 0;
+            float used = 0.f;
+            int cnt = 0;
+            int prevKind = -1;
+            while (startIdx + cnt < nRight && cnt < th::MaxVisible) {
+                const int kind = studioGroupKind(mRight.items[size_t(startIdx + cnt)]);
+                const float add = rowHR + ((cnt > 0 && kind != prevKind) ? cardGap : 0.f);
+                if (cnt > 0 && used + add > availRightH + 0.0005f) break;
+                used += add;
+                prevKind = kind;
+                ++cnt;
+            }
+            return std::max(1, cnt);
+        };
+
+        int rTop = 0;
+        if (nRight > 0) {
+            rTop = std::clamp(fRight.top, 0, nRight - 1);
+            if (rSel < rTop) rTop = rSel;
+            while (rTop < rSel && rTop + fitRightCount(rTop) <= rSel) ++rTop;
+            while (rTop > 0 && (rTop - 1) + fitRightCount(rTop - 1) >= nRight) --rTop;
+            fRight.top = rTop;
+        }
+        const int visRight = (nRight > 0) ? fitRightCount(rTop) : 0;
+
+        struct CardSpan { int start; int count; float y; float h; };
+        std::vector<CardSpan> cards;
+        std::vector<float> rightRowYs;
+        float rightCardsH = rowHR;
+        if (visRight > 0) {
+            float curY = 0.f;
+            int i = 0;
+            while (i < visRight) {
+                const int idx0 = rTop + i;
+                if (idx0 < 0 || idx0 >= nRight) break;
+                const int kind = studioGroupKind(mRight.items[size_t(idx0)]);
+                int j = i + 1;
+                while (j < visRight && (rTop + j) < nRight && studioGroupKind(mRight.items[size_t(rTop + j)]) == kind) ++j;
+                const int cnt = j - i;
+                const float ch = float(cnt) * rowHR;
+                cards.push_back({i, cnt, curY, ch});
+                for (int k = 0; k < cnt; ++k) rightRowYs.push_back(curY + float(k) * rowHR);
+                curY += ch;
+                if (j < visRight) curY += cardGap;
+                i = j;
+            }
+            rightCardsH = std::max(rowHR, curY);
+        }
+
+        roundedRect(xRight, yTop, wRight, totalHR, 12.f, dg::BgPanel);
+
+        // Header: Large title + top-right HP / Clock telemetry pill
+        {
+            const float hcy = yTop + rightHeaderH * 0.5f;
+            std::string titleStr = i18n::tr(mRight.title);
+            if (g_nav.size() > 2) titleStr = subBreadcrumb(wRight - padR * 2.f - PX(135.f));
+            if (!mRight.filter.empty()) titleStr += " [" + mRight.filter + "]";
+            const float titleSz = (g_nav.size() > 2) ? 0.0145f : 0.0225f;
+            text(fit(titleStr, wRight - padR * 2.f - PX(132.f), titleSz), xRight + padR, hcy, titleSz, dg::TextSel, 0);
+
+            const int hpPct = std::clamp((g_hudTel.health * 100) / std::max(1, g_hudTel.maxHealth), 0, 100);
+            std::string telTxt = g_hudTel.inVehicle
+                ? util::fmt("HP %d%% \xE2\x80\xA2 %d KM/H", hpPct, g_hudTel.speedKmh)
+                : util::fmt("HP %d%% \xE2\x80\xA2 %02d:%02d", hpPct, g_hudTel.clockHour, g_hudTel.clockMinute);
+            const float telSz = 0.0110f;
+            const float telW = estW(telTxt, telSz) + PX(16.f);
+            const float telH = PY(20.f);
+            const float telX = xRight + wRight - padR - telW;
+            roundedRect(telX, hcy - telH * 0.5f, telW, telH, 6.f, 0xFFFFFF0E);
+            roundedBorder(telX, hcy - telH * 0.5f, telW, telH, 6.f, 0xFFFFFF18);
+            text(telTxt, telX + telW * 0.5f, hcy, telSz, dg::TextDim, 1);
+
+            rect(xRight + padR, yTop + rightHeaderH - PY(1.f), wRight - padR * 2.f, PY(1.f), 0xFFFFFF12);
+        }
+
+        float yR = yTop + rightHeaderH + PY(10.f);
         if (liveSearch) {
-            drawLiveSearchBox(xRight + PX(10.f), yR + PY(2.f), wRight - PX(20.f), PY(26.f));
+            drawLiveSearchBox(xRight + padR, yR, wRight - padR * 2.f, PY(28.f));
             yR += searchH;
         }
 
-        const bool scrollR = nRight > maxVisRight;
-        g_hitRight = {true, xRight, yTop, wRight, totalHR, yR, rowH, visRight, fRight.top, nRight};
-        if (nRight == 0) {
-            text(i18n::tr(mRight.filter.empty() ? "(empty)" : "(no matches)"), xRight + wRight * 0.5f, yR + rowH * 0.5f, th::TextRow, dg::TextMuted, 1);
-        } else {
-            const float hlRC = std::clamp(g_hl, 0.f, float(std::max(0, visRight - 1)));
-            const float hy = yR + hlRC * rowH + PY(1.5f);
-            drawSelectionCapsule(xRight + PX(8.f), hy, wRight - PX(16.f), rowH - PY(3.f), dg::Accent);
+        const bool scrollR = (nRight > visRight);
+        const float cardX = xRight + padR;
+        const float cardW = wRight - padR * 2.f - (scrollR ? PX(8.f) : 0.f);
 
-            const float rightR = xRight + wRight - padX - (scrollR ? PX(8.f) : 0.f);
+        std::vector<float> absRowYs;
+        absRowYs.reserve(rightRowYs.size());
+        for (float ry : rightRowYs) absRowYs.push_back(yR + ry);
+        g_hitRight = {true, cardX, yTop, wRight - padR, totalHR, yR, rowHR, visRight, rTop, nRight, std::move(absRowYs)};
+
+        if (nRight == 0) {
+            roundedRect(cardX, yR, cardW, rowHR * 1.4f, 10.f, dg::BgCard);
+            roundedBorder(cardX, yR, cardW, rowHR * 1.4f, 10.f, dg::CardBorder);
+            text(i18n::tr(mRight.filter.empty() ? "(empty)" : "(no matches)"), cardX + cardW * 0.5f, yR + rowHR * 0.7f, th::TextRow, dg::TextMuted, 1);
+        } else {
+            for (const CardSpan& cs : cards) {
+                const float cy0 = yR + cs.y;
+                roundedRect(cardX, cy0, cardW, cs.h, 10.f, dg::BgCard);
+                roundedBorder(cardX, cy0, cardW, cs.h, 10.f, dg::CardBorder);
+                for (int k = 1; k < cs.count; ++k) {
+                    rect(cardX + PX(14.f), cy0 + float(k) * rowHR, cardW - PX(28.f), PY(1.f), dg::RowDiv);
+                }
+            }
+
+            if (rSel >= rTop && rSel < rTop + visRight) {
+                const int visIdx = rSel - rTop;
+                if (visIdx >= 0 && visIdx < int(rightRowYs.size())) {
+                    const float hy = yR + rightRowYs[size_t(visIdx)] + PY(2.f);
+                    roundedRect(cardX + PX(4.f), hy, cardW - PX(8.f), rowHR - PY(4.f), 7.f, WithA(dg::Accent, 0x30));
+                }
+            }
+
+            const float rowPadX = PX(14.f);
             for (int i = 0; i < visRight; ++i) {
-                const int idx = fRight.top + i;
-                if (idx < 0 || idx >= nRight) break;
+                const int idx = rTop + i;
+                if (idx < 0 || idx >= nRight || i >= int(rightRowYs.size())) break;
                 const Item& it = mRight.items[size_t(idx)];
-                const bool sel = (idx == fRight.sel);
-                const float rowY = yR + float(i) * rowH;
-                const float cy = rowY + rowH * 0.5f;
-                const float lx = xRight + padX + PX(4.f);
-                const float end = drawHudValue(it, rightR, rowY, rowH, cy, sel);
+                const bool sel = (idx == rSel);
+                const float rowY = yR + rightRowYs[size_t(i)];
+                const float cy = rowY + rowHR * 0.5f;
+                const float lx = cardX + rowPadX;
+                const float rx = cardX + cardW - rowPadX;
+                const float end = drawStudioValue(it, rx, cy, sel);
+
                 uint32_t col = it.badge == Badge::NA ? dg::TextMuted : sel ? dg::TextSel : dg::TextMain;
                 if (it.type == Type::Info && !sel) col = dg::TextDim;
 
@@ -4541,27 +5486,58 @@ void drawMenu() {
                 const bool pill = rowIsNew(fRight.menu, it) || (linkTarget && pageIsNew(it.target));
                 const bool dot = !pill && linkTarget && tagsOn() && pageHasNewInside(it.target);
                 const std::string newTxt = pill ? i18n::tr("NEW") : std::string();
-                const float tagW = pill ? estW(newTxt, th::TextSmall) + PX(16.f) : dot ? PX(11.f) : 0.f;
-                const float rowSz = fitFontSize(it.label, std::max(PX(40.f), end - lx - tagW), 0.0160f, 0.84f);
+                const float tagW = pill ? estW(newTxt, th::TextSmall) + PX(16.f) : dot ? PX(10.f) : 0.f;
+                const float rowSz = fitFontSize(it.label, std::max(PX(40.f), end - lx - tagW), 0.0155f, 0.84f);
                 const std::string shown = fit(it.label, end - lx - tagW, rowSz);
                 text(shown, lx, cy, rowSz, col, 0);
                 const float after = lx + estW(shown, rowSz) + PX(6.f);
                 if (pill) badge(newTxt.c_str(), after + estW(newTxt, th::TextSmall) + PX(10.f), cy, dg::Accent, sel ? dg::TextSel : 0);
-                else if (dot) rect(after, cy - PY(2.5f), PX(5.f), PY(5.f), dg::Accent);
+                else if (dot) roundedRect(after, cy - PY(2.5f), PX(5.f), PY(5.f), 2.5f, dg::Accent);
             }
+
             if (scrollR) {
-                const float tx = xRight + wRight - PX(6.f), ty = yR + PY(4.f), tH = listHR - PY(8.f);
-                const float thumbH = std::max(PY(16.f), tH * float(visRight) / float(nRight));
-                const float thumbY = ty + (tH - thumbH) * float(fRight.top) / float(std::max(1, nRight - visRight));
-                rect(tx, ty, PX(2.f), tH, 0xFFFFFF18);
-                rect(tx, thumbY, PX(2.f), thumbH, dg::Accent);
+                const float sx = xRight + wRight - PX(8.f), sy = yR + PY(4.f), sH = std::max(PY(24.f), rightCardsH - PY(8.f));
+                const float thumbH = std::max(PY(20.f), sH * float(visRight) / float(nRight));
+                const float thumbY = sy + (sH - thumbH) * float(rTop) / float(std::max(1, nRight - visRight));
+                roundedRect(sx, sy, PX(3.f), sH, 1.5f, 0xFFFFFF14);
+                roundedRect(sx, thumbY, PX(3.f), thumbH, 1.5f, WithA(dg::Accent, 0xC8));
             }
         }
-        yR += listHR;
 
-        drawCompactFooterAndDesc(xRight, yR, wRight, curR);
-        roundedBorder(xRight, yTop, wRight, totalHR, 8.f, dg::Border);
+        // Bottom summary card & keycap hints on right floating panel
+        const float infoY = yTop + totalHR - hintsH - infoCardH - PY(6.f);
+        roundedRect(cardX, infoY, infoCardW, infoCardH, 10.f, dg::BgCard);
+        roundedBorder(cardX, infoY, infoCardW, infoCardH, 10.f, dg::CardBorder);
 
+        const std::string badgeKey = curL ? curL->key : std::string("Settings");
+        const std::string badgeLbl = curL ? curL->label : std::string("K");
+        drawStudioBadge(cardX + PX(12.f), infoY + PY(10.f), 32.f, 8.f, badgeKey, badgeLbl, true);
+
+        const float itx = cardX + PX(54.f);
+        const float itMaxW = infoCardW - PX(66.f);
+        text(fit(infoTitle, itMaxW, 0.0155f), itx, infoY + PY(18.f), 0.0155f, dg::TextSel, 0);
+        if (!infoSub.empty()) {
+            text(infoSub, itx, infoY + PY(33.f), 0.0118f, dg::TextMuted, 0);
+        }
+        for (size_t i = 0; i < rDescLines.size(); ++i) {
+            text(rDescLines[i], cardX + PX(12.f), infoY + PY(48.f) + rDescLineH * (float(i) + 0.5f), rDescSz, dg::TextDim, 0);
+        }
+
+        if (settings.showHints) {
+            const float hcy = yTop + totalHR - hintsH * 0.5f - PY(2.f);
+            float kx = cardX + PX(2.f);
+            if (g_usingPad) {
+                kx = drawKeycapPill(kx, hcy, "A", "Se\xC3\xA7");
+                kx = drawKeycapPill(kx, hcy, "B", "Geri");
+                drawKeycapPill(kx, hcy, "D-Pad", "Gezin");
+            } else {
+                kx = drawKeycapPill(kx, hcy, "Enter", "Se\xC3\xA7");
+                kx = drawKeycapPill(kx, hcy, "Backspace", "Geri");
+                drawKeycapPill(kx, hcy, "\xE2\x86\x90/\xE2\x86\x92", "Ayarla");
+            }
+        }
+
+        roundedBorder(xRight, yTop, wRight, totalHR, 12.f, dg::Border);
         if (!(g_text.active && !g_text.live)) drawCard(mRight, fRight, xRight, wRight, yTop);
     }
 
@@ -4570,8 +5546,10 @@ void drawMenu() {
     // -----------------------------------------------------------------------------------------
     if (g_text.active && !g_text.live) {
         g_alpha = ease;
-        const float txPanel = rightOpen ? (xLeft + wLeft + PX(10.f)) : xLeft;
-        const float twPanel = rightOpen ? PX(440.f) : wLeft;
+        const float txPanel = rightOpen
+            ? ((settings.menuSide == 1) ? (xLeft - wRight - panelGap) : (xLeft + wLeft + panelGap))
+            : xLeft;
+        const float twPanel = rightOpen ? wRight : wLeft;
         drawModalTextBox(txPanel, twPanel, yTop);
     }
     g_alpha = 1.f;

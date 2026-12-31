@@ -1,6 +1,7 @@
 // KastCity Module: kc_settings.cpp
 #include "kastcity.h"
 #include "kc_services.h"
+#include "phone.h"
 #include <set>
 #include <chrono>
 #include <cctype>
@@ -92,6 +93,9 @@ bool settingsNow() {
     if (reloads) {
         util::notify(i18n::tr("KastCity's settings are back to their defaults (the old ones are in %s). Reloading KastCity...").c_str(),
                      g_lastBackup.c_str());
+        phone::shutdown(false);
+        kc::perf::shutdown(false);
+        addons::shutdown();
         ui::vhReload();
     } else {
         util::notify(i18n::tr("KastCity's settings are back to their defaults (the old ones are in %s). Restart the game to finish: until then nothing is saved").c_str(),
@@ -419,7 +423,9 @@ void load() {
     s.x = std::max(0.f, std::min(0.75f, ini.getf("menu_x", s.x)));
     s.y = std::max(0.f, std::min(0.40f, ini.getf("menu_y", s.y)));
     s.width = std::max(0.20f, std::min(0.34f, ini.getf("menu_width", s.width)));
-    s.layout = std::clamp(ini.geti("menu_layout", s.layout), 0, 1);
+    s.layout = std::clamp(ini.geti("menu_layout", s.layout), 0, 2);
+    s.uiStyle = std::clamp(ini.geti("ui_style", s.uiStyle), 0, 3);
+    s.menuSide = std::clamp(ini.geti("menu_side", s.menuSide), 0, 1);
     ui::reloadThemes();
     s.accent = std::max(0, std::min(ui::themeCount() - 1, ini.geti("accent", s.accent)));
     if (int t = ui::themeByFile(ini.get("theme_file")); t >= 0) s.accent = t;  // custom themes are kept by file name
@@ -497,6 +503,8 @@ void save() {
     ini.setf("menu_y", s.y);
     ini.setf("menu_width", s.width);
     ini.seti("menu_layout", s.layout);
+    ini.seti("ui_style", std::clamp(s.uiStyle, 0, 3));
+    ini.seti("menu_side", std::clamp(s.menuSide, 0, 1));
     ini.seti("accent", s.accent);
     ini.set("theme_file", ui::themeFile(s.accent));
     ini.seti("show_logo", s.showLogo);
@@ -534,7 +542,7 @@ void save() {
                          "# F1-F12, B-Z (not W/A/S/D), 0-9, Home, End,\n"
                          "# Page Up, Page Down, Delete, Insert (once ViceHook's plugin reload has another key), Num 9, Num *, Num /,\n"
                          "# Num -, Num +, Num ., Scroll Lock, Pause, ; ' , . / [ ] =, none (no key; not for menu_key),\n"
-                         "# or auto (F7/F8/F9/F11/F5; F6/F10/F9/F11/F5 under darner;\n"
+                         "# or auto (F4/F8/End/F11; F6/F10/End/F11 under darner;\n"
                          "# F4/F3/F1/F11/F12 under larp (End for First Person under larp-more-better); F5/F8/Home/F11/F12 under\n"
                          "# Nerr; F4/F2/Home/F11/End under MiniXS;\n"
                          "# F4/F3/F2/F11/F12 under Vodka; F4/F3/F2/Home/F12 under SHADDER). Not the emulator's own keys: darner\n"
@@ -574,7 +582,9 @@ int buildMenu() {
         .real("Position X", &s.x, 0.0f, 0.75f, 0.005f, "%.3f", "Horizontal position (0 = left edge). Saved automatically.", persist)
         .real("Position Y", &s.y, 0.0f, 0.40f, 0.005f, "%.3f", "Vertical position (0 = top edge).", persist)
         .real("Menu Width", &s.width, 0.20f, 0.34f, 0.005f, "%.3f", "Width as a fraction of the screen.", persist)
-        .list("Menu Layout", &s.layout, {"Modern (Dual Panel)", "Classic (Single Panel)"}, "Switch between the modern dual-panel layout and the classic single-column layout.", persist)
+        .list("Menu Layout", &s.layout, {"Birleşik Stüdyo", "İkili Panel", "Klasik Tek Sütun"}, "Birleşik Stüdyo (kart tabanlı modern tek pencere), İkili Panel veya Klasik Tek Sütun düzeni arasında geçiş yap.", persist)
+        .list("Panel Stili", &s.uiStyle, {"Obsidyen Cam", "Vice Neon", "Saf OLED Siyah", "Klasik Şeffaf"}, "Menü cam opaklığı, kenarlık parlaklığı ve vurgu stilini değiştirir.", persist)
+        .list("Menü Konumu", &s.menuSide, {"Sol Taraf", "Sağ Taraf"}, "Menünün ekranın solunda mı yoksa sağında mı açılacağını seç.", persist)
         .list("Accent Color", &s.accent, accents, "The accent color for the selection bar and sliders. Custom themes: put a .ini file in KastCity\\themes (see its README).", persist)
         .action("Reload Themes", "Re-scan KastCity\\themes for theme files (also done every time the menu opens).", [] {
             int n = ui::reloadThemes();
@@ -586,7 +596,7 @@ int buildMenu() {
         .toggle("Show Logo Banner", &s.showLogo, "The KastCity banner (KastCity\\banner.png) in the header, or the drawn wordmark.", persist)
         .toggle("Pricedown Headings", &s.pricedown, "Page titles in the GTA Pricedown font. Off: the overlay's Segoe UI.", persist)
         .toggle("Footer Key Hints", &s.showHints, "Show the controls under the menu.", persist)
-        .toggle("Modern UI Ses Paketi", &s.uiSounds, "Menu ve telefon acilis/gezinme/secimlerinde hafif modern arayuz tiklama sesleri calar.", persist)
+        .toggle("Modern UI Ses Paketi", &s.uiSounds, "Menü ve telefon açılış/gezinme/seçimlerinde hafif modern arayüz tıklama sesleri çalar.", persist)
         .toggle("Warning & Error Notifications", &s.warnings, "Notifications that say why something didn't work or what to "
                 "watch out for. Off: only confirmations show, and ViceHook.log keeps every message.", persist)
         .markNew("0.13.1")
@@ -644,6 +654,7 @@ int buildMenu() {
             waves::stop();
             pets::stop();
             bodyshape::off();
+            phone::shutdown(false);
             kc::perf::shutdown(false);
             addons::shutdown();
             ui::close();
@@ -1947,9 +1958,7 @@ bool g_wantTyping = false;
 int g_firstResult = -1;          // the first result's row on the page (selected as you type)
 
 std::string lower(const std::string& s) {
-    std::string o = s;
-    for (char& c : o) c = char(std::tolower(static_cast<unsigned char>(c)));
-    return o;
+    return searchtext::fold(s);
 }
 std::vector<std::string> words(const std::string& q) {
     std::vector<std::string> out;

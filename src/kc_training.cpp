@@ -13,6 +13,11 @@
 #include <cstring>
 
 namespace training {
+inline int movedBase(int oldMax, int oldBase, int newMax) {
+    if (oldMax < 1 || newMax < 0 || oldBase < 0) return -1;
+    const int deficit = (std::max)(0, oldMax - oldBase);
+    return (std::min)((std::max)(newMax - deficit, 0), newMax);
+}
 namespace {
 struct Record {
     uint32_t character;
@@ -148,7 +153,7 @@ void syncStat(int who, Skill skill, int level) {
 // unnamed natives sit beside GET_ATTRIBUTE_RANK / SET_ATTRIBUTE_BASE_RANK in the 1.0.2.1 executable and take the same
 // attribute numbers, for a character rather than a ped, so they work for the lead you aren't playing too.
 constexpr uint64_t kCharId = 0x0cde8acb5d22736dull, kAttrGet = 0x5bea2e0b99571f5aull, kAttrSet = 0xc9441974e6fa0bd7ull;
-constexpr int kAttrWeight = 14, kAttrMuscle = 29, kAttrMaxHealth = 30, kAttrMaxStamina = 31;
+constexpr int kAttrHealth = 0, kAttrStamina = 1, kAttrWeight = 14, kAttrMuscle = 29, kAttrMaxHealth = 30, kAttrMaxStamina = 31;
 constexpr int kAttrMax = 1000;  // a rank above this is not a rank: nothing is written from it
 int characterId(int who) {
     if (who < 0 || who > 1 || !game::nativeOk(kCharId) || !game::nativeOk(kAttrGet) || !game::nativeOk(kAttrSet))
@@ -194,11 +199,27 @@ void syncRewards(int who, Skill skill, int from, int to) {
     if (id < 0)
         return;
     const int which = skill == Strength ? kAttrMaxHealth : kAttrMaxStamina;
+    const int under = skill == Strength ? kAttrHealth : kAttrStamina;
     const int old = attribute(id, which);
     if (old < 1 || !sane(old))
         return;
     const int target = std::min(kAttrMax, std::max(1, old + steps * kRewardPerLevel));
+    const int oldBase = attribute(id, under);
+    const auto ped = playing(who) ? PLAYER::PLAYER_PED_ID() : Ped{};
+    const int pedMax = ped.valid() ? ATTRIBUTE::GET_ATTRIBUTE_RANK(ped, which) : -1;
+    const int pedBase = ped.valid() ? ATTRIBUTE::GET_ATTRIBUTE_RANK(ped, under) : -1;
     setAttribute(who, id, which, target);
+    auto moved = [](int mx, int bs, int newMx) {
+        return sane(mx) && sane(bs) && sane(newMx) ? movedBase(mx, bs, newMx) : -1;
+    };
+    const int base = moved(old, oldBase, attribute(id, which));
+    if (base >= 0 && base != oldBase)
+        vh::invoke<void>(kAttrSet, id, under, base);
+    if (ped.valid()) {
+        const int own = moved(pedMax, pedBase, ATTRIBUTE::GET_ATTRIBUTE_RANK(ped, which));
+        if (own >= 0 && own != pedBase)
+            ATTRIBUTE::SET_ATTRIBUTE_BASE_RANK(ped, under, own);
+    }
     util::log("training: %s %s reward %d -> %d (%+d levels)", who ? "Lucia" : "Jason",
               skill == Strength ? "max health" : "max stamina", old, target, steps);
 }

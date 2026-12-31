@@ -1404,15 +1404,26 @@ std::vector<uintptr_t> g_saidOdd; // records logged as not looking like ammo (on
 bool g_busy = false;
 bool g_searchedOnce = false;    // this session's first search has been said
 double g_searchedAt = -1e9;     // when the last search ended
+uint64_t g_imgSize = kImageSize;
+
+uint64_t liveImageSize(uintptr_t base) {
+    uint32_t pe = 0, sz = 0;
+    if (base && read(base + 0x3C, &pe) && pe >= 0x40 && pe <= 0x1000 && read(base + pe + 0x18 + 0x38, &sz) && sz >= kImageSize)
+        return sz;
+    return kImageSize;
+}
 
 bool supported(bool loud) {
     if (getGameVersion() != KASTCITY_GAME_BUILD) {
         if (loud) util::notify("Remove All Ammo: needs game build 1.0.2.1");
         return false;
     }
-    if (!g_base) g_base = imageBase();
+    if (!g_base) {
+        g_base = imageBase();
+        g_imgSize = liveImageSize(g_base);
+    }
     uint64_t first = 0;  // the pistol class's first function must be in the game image
-    if (!g_base || !read(g_base + kPoolClasses[0], &first) || first < g_base || first >= g_base + kImageSize) {
+    if (!g_base || !read(g_base + kPoolClasses[0], &first) || first < g_base || first >= g_base + g_imgSize) {
         if (loud) util::notify("Remove All Ammo: the game's weapon data can't be read");
         g_base = 0;
         return false;
@@ -1423,7 +1434,7 @@ bool supported(bool loud) {
 // A pool object of any class: its first qword points into the game image. The owner and record checks decide.
 bool isSlot(uintptr_t v) {
     uint64_t q = 0;
-    return read(v, &q) && q >= g_base && q < g_base + kImageSize;
+    return read(v, &q) && q >= g_base && q < g_base + g_imgSize;
 }
 bool isAnchor(uintptr_t v) {  // an object of a class the search looks for
     uint64_t q = 0;
@@ -1735,7 +1746,7 @@ bool check() {
         g_why = "the game image can't be read";
         return false;
     }
-    if (stamp != KASTCITY_GAME_BUILD || size != kImageSize) {
+    if (stamp != KASTCITY_GAME_BUILD || size < kImageSize) {
         g_why = util::fmt("needs game build 1.0.2.1 (this one is %08X)", stamp);
         return false;
     }

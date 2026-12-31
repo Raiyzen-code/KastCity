@@ -3,7 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 title KASTCITY - GitHub Release Paketleyici
 
-set "VER=v1.0.0"
+set "VER=v1.1.0"
 set "OUTZIP=%~dp0KastCity-%VER%-Release.zip"
 set "STAGE=%~dp0release_stage"
 
@@ -39,6 +39,7 @@ mkdir "%STAGE%" >nul 2>&1
 mkdir "%STAGE%\KastCity" >nul 2>&1
 
 copy /y "%~dp0KastCity.asi" "%STAGE%\KastCity.asi" >nul
+if exist "%~dp0ViceHook.dll" copy /y "%~dp0ViceHook.dll" "%STAGE%\ViceHook.dll" >nul
 if exist "%~dp0install.bat" copy /y "%~dp0install.bat" "%STAGE%\install.bat" >nul
 if exist "%~dp0OKU_BENI.txt" copy /y "%~dp0OKU_BENI.txt" "%STAGE%\OKU_BENI.txt" >nul
 if exist "%~dp0THIRD_PARTY_NOTICES.md" copy /y "%~dp0THIRD_PARTY_NOTICES.md" "%STAGE%\THIRD_PARTY_NOTICES.md" >nul

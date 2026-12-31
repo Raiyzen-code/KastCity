@@ -267,7 +267,7 @@ bool check() {
     if (pe < 0x40 || pe > 0x1000 || !readable(g_base + pe, 0x60)) { g_why = "game image unreadable"; return false; }
     memcpy(&stamp, reinterpret_cast<const void*>(g_base + pe + 8), 4);
     memcpy(&size, reinterpret_cast<const void*>(g_base + pe + 0x18 + 0x38), 4);
-    if (stamp != KASTCITY_GAME_BUILD || size != kImageSize) { g_why = "needs game build 1.0.2.1"; return false; }
+    if (stamp != KASTCITY_GAME_BUILD || size < kImageSize) { g_why = "needs game build 1.0.2.1"; return false; }
     const bool okResolve = sameLogged("resolve", kResolveRva, kResolveSig, sizeof kResolveSig);
     const bool okMeta = sameLogged("meta", kMetaRva, kMetaSig, sizeof kMetaSig);
     const bool okRemove = sameOrDetoured("remove", kRemoveRva, kRemoveSig, sizeof kRemoveSig, 10);
@@ -1097,7 +1097,7 @@ bool check() {
     if (pe < 0x40 || pe > 0x1000 || !readable(g_base + pe, 0x60)) { g_why = "game image unreadable"; return false; }
     memcpy(&stamp, reinterpret_cast<const void*>(g_base + pe + 8), 4);
     memcpy(&size, reinterpret_cast<const void*>(g_base + pe + 0x18 + 0x38), 4);
-    if (stamp != KASTCITY_GAME_BUILD || size != kImageSize) { g_why = "needs game build 1.0.2.1"; return false; }
+    if (stamp != KASTCITY_GAME_BUILD || size < kImageSize) { g_why = "needs game build 1.0.2.1"; return false; }
     if (!same(kResolveRva, kResolveSig, sizeof kResolveSig) || !same(kModelRva, kModelSig, sizeof kModelSig) ||
         !same(kLookRva, kLookSig, sizeof kLookSig) || !same(kRecordRva, kRecordSig, sizeof kRecordSig) ||
         !same(kDressRva, kDressSig, sizeof kDressSig) || !same(kResidentRva, kResidentSig, sizeof kResidentSig)) {
@@ -3391,7 +3391,8 @@ bool readable(uintptr_t a, size_t n) {
         return false;
     return a + n <= reinterpret_cast<uintptr_t>(mi.BaseAddress) + mi.RegionSize;
 }
-bool inImage(uintptr_t a) { return a >= g_base && a < g_base + kImageSize; }
+uint32_t g_imgSize = kImageSize;
+bool inImage(uintptr_t a) { return a >= g_base && a < g_base + g_imgSize; }
 bool sigOk(const Sig& s) {
     uint8_t now[24] = {};
     return g_base && peek(g_base + s.rva, now, s.n) && memcmp(now, s.b, s.n) == 0;
@@ -3415,10 +3416,11 @@ bool check() {
         g_why = "the game image can't be read";
         return false;
     }
-    if (stamp != KASTCITY_GAME_BUILD || size != kImageSize) {
+    if (stamp != KASTCITY_GAME_BUILD || size < kImageSize) {
         g_why = "needs game build 1.0.2.1";
         return false;
     }
+    g_imgSize = size;
     for (const Sig& s : kCoreSigs)
         if (!sigOk(s)) {
             g_why = "the game's body-shape routines aren't where 1.0.2.1 has them";

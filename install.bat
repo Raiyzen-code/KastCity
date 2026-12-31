@@ -108,7 +108,7 @@ goto :resolve_choice
 :scan_mode
 set "COUNT=0"
 echo Mevcut oyun/launcher klasorleri taraniyor...
-for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "$targets = @('ViceHook.dll','KastCity.asi','vodka*.exe','larp*.exe','darner*.exe','MiniXS*.exe','bandaid*.exe','GTA6*.exe'); $deepRoots = @([Environment]::GetFolderPath('Desktop'), ([Environment]::GetFolderPath('UserProfile') + '\Downloads'), [Environment]::GetFolderPath('MyDocuments')); if ($env:OneDrive) { $deepRoots += ($env:OneDrive + '\Desktop'); $deepRoots += ($env:OneDrive + '\Downloads') }; $shallowRoots = @($env:LOCALAPPDATA, [Environment]::GetFolderPath('UserProfile')); Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Root -match '^[A-Z]:\\$' } | ForEach-Object { $shallowRoots += $_.Root; $deepRoots += ($_.Root + 'Games'); $deepRoots += ($_.Root + 'Oyunlar'); $deepRoots += ($_.Root + 'Oyun') }; $found = New-Object System.Collections.Generic.List[string]; $addCand = { param($d) $d = $d.TrimEnd('\'); if ($d -match '\\(cargo|target|Windows|WinSxS|\$Recycle\.Bin|node_modules)($|\\)') { return }; if (Test-Path (Join-Path $d 'build.bat')) { return }; $m = if ((Split-Path $d -Leaf) -ieq 'mods') { $d } elseif (Test-Path (Join-Path $d 'mods')) { Join-Path $d 'mods' } else { $d }; if (-not ($found | Where-Object { $_ -ieq $m })) { $found.Add($m) } }; $scan = { param($roots, $depth) foreach ($r in ($roots | Select-Object -Unique)) { if (-not (Test-Path $r)) { continue }; foreach ($t in $targets) { Get-ChildItem -Path $r -Filter $t -File -Depth $depth -ErrorAction SilentlyContinue | ForEach-Object { & $addCand $_.DirectoryName } } } }; & $scan $deepRoots 4; & $scan $shallowRoots 2; $found | ForEach-Object { Write-Output $_ }"`) do (
+for /f "usebackq delims=" %%D in (`powershell -NoProfile -Command "$targets = @('vodka*.exe','tequila*.exe','suspect*.exe','VIctory-Suspect*.exe','larp*.exe','darner*.exe','MiniXS*.exe','bandaid*.exe','shadder*.exe','GTA6*.exe'); $deepRoots = @([Environment]::GetFolderPath('Desktop'), ([Environment]::GetFolderPath('UserProfile') + '\Downloads'), [Environment]::GetFolderPath('MyDocuments')); if ($env:OneDrive) { $deepRoots += ($env:OneDrive + '\Desktop'); $deepRoots += ($env:OneDrive + '\Downloads') }; $shallowRoots = @($env:LOCALAPPDATA, [Environment]::GetFolderPath('UserProfile')); Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Root -match '^[A-Z]:\\$' } | ForEach-Object { $shallowRoots += $_.Root; $deepRoots += ($_.Root + 'Games'); $deepRoots += ($_.Root + 'Oyunlar'); $deepRoots += ($_.Root + 'Oyun') }; $isOwn = { param($p) $cur = $p.TrimEnd('\'); while ($cur) { if ((Test-Path (Join-Path $cur 'build.bat')) -or (Test-Path (Join-Path $cur 'release.bat')) -or (Test-Path (Join-Path $cur 'install.bat')) -or (Test-Path (Join-Path $cur 'OKU_BENI.txt')) -or (Test-Path (Join-Path $cur 'release_stage'))) { return $true }; $par = Split-Path $cur -Parent; if (-not $par -or $par -eq $cur) { break }; $cur = $par }; return $false }; $found = New-Object System.Collections.Generic.List[string]; $addCand = { param($d) $d = $d.TrimEnd('\'); if ($d -match '\\(cargo|target|Windows|WinSxS|\$Recycle\.Bin|node_modules|release_stage)($|\\)') { return }; if (& $isOwn $d) { return }; if ($d -imatch '\\runtime\\bin$') { $d = Split-Path (Split-Path $d -Parent) -Parent } elseif ((Split-Path $d -Leaf) -imatch '^(bin|native)$') { $d = Split-Path $d -Parent }; if (-not $d -or (& $isOwn $d)) { return }; $m = if ((Split-Path $d -Leaf) -ieq 'mods') { $d } else { Join-Path $d 'mods' }; if (-not ($found | Where-Object { $_ -ieq $m })) { $found.Add($m) } }; if ($env:LOCALAPPDATA) { $susMods = Join-Path $env:LOCALAPPDATA 'Suspect\mods'; if (Test-Path $susMods) { & $addCand $susMods } }; $scan = { param($roots, $depth) foreach ($r in ($roots | Select-Object -Unique)) { if (-not (Test-Path $r)) { continue }; foreach ($t in $targets) { Get-ChildItem -Path $r -Filter $t -File -Depth $depth -ErrorAction SilentlyContinue | ForEach-Object { & $addCand $_.DirectoryName } } } }; & $scan $deepRoots 4; & $scan $shallowRoots 2; $found | ForEach-Object { Write-Output $_ }"`) do (
     set "CAND=%%D"
     if "!CAND:~-1!"=="\" set "CAND=!CAND:~0,-1!"
     set "DUP=0"
@@ -229,7 +229,7 @@ goto :finish
 
 :check_game_running
 set "RUNNING_PROCS="
-for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "$p = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(GTA6|vodka.*|larp|darner|MiniXS|bandaid)$' } | Select-Object -ExpandProperty ProcessName -Unique; if ($p) { $p -join ', ' }"`) do set "RUNNING_PROCS=%%P"
+for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "$p = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(GTA6|vodka.*|tequila.*|suspect.*|VIctory-Suspect.*|larp.*|darner.*|MiniXS.*|bandaid.*|shadder.*)$' } | Select-Object -ExpandProperty ProcessName -Unique; if ($p) { $p -join ', ' }"`) do set "RUNNING_PROCS=%%P"
 if not defined RUNNING_PROCS exit /b 0
 echo.
 echo [UYARI] Oyun/launcher su an acik: !RUNNING_PROCS!
@@ -238,7 +238,7 @@ set "GACT="
 set /p "GACT=Ne yapalim? [K] Oyunu kapat ve kur / [D] Yine de dene / [I] Iptal: "
 if /i "!GACT!"=="I" exit /b 1
 if /i "!GACT!"=="K" (
-    powershell -NoProfile -Command "Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(GTA6|vodka.*|larp|darner|MiniXS|bandaid)$' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 900"
+    powershell -NoProfile -Command "Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(GTA6|vodka.*|tequila.*|suspect.*|VIctory-Suspect.*|larp.*|darner.*|MiniXS.*|bandaid.*|shadder.*)$' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 900"
     echo [BILGI] Oyun/launcher kapatildi.
 )
 exit /b 0
@@ -265,6 +265,13 @@ exit /b 0
 :install_to
 set "GAMEDIR=%~1"
 if "%GAMEDIR:~-1%"=="\" set "GAMEDIR=%GAMEDIR:~0,-1%"
+if /i "%GAMEDIR:~-12%"=="\runtime\bin" (
+    for %%P in ("%GAMEDIR%\..\..") do set "GAMEDIR=%%~fP"
+) else if /i "%GAMEDIR:~-4%"=="\bin" (
+    for %%P in ("%GAMEDIR%\..") do set "GAMEDIR=%%~fP"
+) else if /i "%GAMEDIR:~-7%"=="\native" (
+    for %%P in ("%GAMEDIR%\..") do set "GAMEDIR=%%~fP"
+)
 set "ROOTDIR=%GAMEDIR%"
 set "MODSDIR=%GAMEDIR%\mods"
 if /i "%GAMEDIR:~-5%"=="\mods" (
